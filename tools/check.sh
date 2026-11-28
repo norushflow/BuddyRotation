@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-while IFS= read -r file; do luac -p "$file"; done < <(grep -v '^#' BuddyRotation.toc)
-lua tests/startup.lua
+lua_bin=${WOW_LUA:-$(command -v luajit || command -v lua5.1 || command -v lua)}
+luac_bin=${WOW_LUAC:-$(command -v luac5.1 || command -v luac)}
+while IFS= read -r file; do "$luac_bin" -p "$file"; done < <(grep -v -e '^#' -e '^$' BuddyRotation.toc)
+"$lua_bin" tests/startup.lua
+"$lua_bin" tests/presets.lua
+python3 tools/sync.py --check
+[[ -s Media/Icon.tga ]]
 echo 'BuddyRotation OK'

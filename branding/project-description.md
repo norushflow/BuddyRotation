@@ -1,15 +1,28 @@
 # BuddyRotation
 
-Build a spell sequence straight from your spellbook in World of Warcraft Forever. Use one action-bar key to play the order you chose, one press at a time.
+One-button spell sequences for World of Warcraft **Retail** and **Forever**. Start with the default sequence for your specialization or build your own from your spellbook, then drag the character macro onto your action bar. Each press advances the sequence.
 
-Open your spellbook and click **BuddyRotation**, or type **/buddyrotation** outside combat. Give your sequence a name, pick spells and arrange them in casting order. Repeat individual steps, add an opener that runs once per target, or choose when the sequence resets. Save it and drag the character macro onto your action bar.
+![Sequence editor](https://raw.githubusercontent.com/norushflow/BuddyRotation/v0.2.0/branding/rotation-editor.jpg)
 
-Your sequences belong to the character that created them. The editor is available in English and German.
+- Default sequences for all 40 Retail specializations and 27 Forever talent trees, with cooldown steps and healing sequences
+- Retail: Single-Button Assistant as its own step when available
+- Defaults grow as you learn spells and stop changing once you edit them
+- Searchable spell list, repeat counts, once per target, mouseover per spell, restart after combat or on target change
+- Next spell shown on the action bar, English and German, saved per character
 
-**Already using ForeverBuddy?** BuddyRotation is included there. The standalone download is for players who want just the spell-sequence editor.
+Open your spellbook and click **Rotation**, or type **/buddyrotation** outside combat. Default sequences are starting points, not verified optimal priorities.
 
-[Watch the hunter test](https://www.twitch.tv/videos/2940034482)
+![Sequence list](https://raw.githubusercontent.com/norushflow/BuddyRotation/v0.2.0/branding/rotation-list.jpg)
+
+*The screenshots show the same editor as included in NoRushFlow; only the window title differs.*
 
 ## Deutsch
 
-Mit BuddyRotation erstellst du eigene Zauberfolgen direkt im Zauberbuch von WoW Forever. Öffne **BuddyRotation** im Zauberbuch oder gib **/buddyrotation** ein. Wähle Zauber, Reihenfolge und Wiederholungen und ziehe das gespeicherte Charaktermakro auf deine Aktionsleiste. Jeder Tastendruck löst einen Schritt aus. Wer ForeverBuddy nutzt, hat den Editor bereits.
+BuddyRotation bringt Zauberfolgen auf einer Taste für WoW **Retail** und **Forever**. Nutze die Standardfolge deiner Spezialisierung oder baue eigene aus dem Zauberbuch und zieh das Charaktermakro auf die Aktionsleiste. Jeder Tastendruck löst den nächsten Schritt aus.
+
+- Standardfolgen für alle 40 Retail-Spezialisierungen und 27 Forever-Talentbäume, mit Cooldown-Schritten und Heilfolgen
+- Retail: Einzeltasten-Assistent als eigener Schritt, wenn verfügbar
+- Standardfolgen wachsen mit gelernten Zaubern und bleiben nach eigener Bearbeitung unverändert
+- Zaubersuche, Wiederholungen, einmal je Ziel, Mouseover je Zauber, Neustart nach Kampf oder bei Zielwechsel
+
+Öffne **Rotation** im Zauberbuch oder gib außerhalb des Kampfes **/buddyrotation** ein. Die Standardfolgen sind Startpunkte, keine geprüften Optimalprioritäten.

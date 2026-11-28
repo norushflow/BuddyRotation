@@ -47,7 +47,7 @@ jobs:
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Invalid TOC version."
           title=BuddyRotation
           tag=v$version
-          zip="BuddyRotation-$version-forever.zip"
+          zip="BuddyRotation-$version.zip"
           repo="repos/$GITHUB_REPOSITORY"
           export GH_REPO="$GITHUB_REPOSITORY"
 

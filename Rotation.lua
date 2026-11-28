@@ -1,3 +1,4 @@
+-- Generated from NoRushFlow/Shared/Modules/NRFRotation.lua by tools/sync.py. Edit the original.
 local _, Buddy = ...
 local Bars = Buddy.Bars
 local de = GetLocale() == "deDE"
@@ -5,20 +6,26 @@ local function tr(german, english) return de and german or english end
 local panel, title, nameBox, hint
 local controls = {rows={}, actions={}, mouseovers={}}
 local draft, editing, spells, resetMode
-local leftPage, rightPage = 1, 1
+local leftPage, rightPage = 0, 0
 local draw
 local function records()
     Buddy.char.rotations = Buddy.char.rotations or {}
     return Buddy.char.rotations
 end
 
-local function spellList()
-    local list, seen = {}, {}
-    local function add(name, icon)
-        if name and not seen[name] then
+function Buddy.GetRotationSpells()
+    local list, seen, byID = {}, {}, {}
+    local function add(name, icon, assistant)
+        if Bars.Text(name) and not seen[name] then
             seen[name] = true
-            list[#list + 1] = {name = name, icon = icon}
+            list[#list + 1] = {name = name, icon = icon, assistant = assistant}
         end
+    end
+    local assisted = Buddy.client == "Retail" and C_AssistedCombat
+    if assisted and Bars.Call(assisted.IsAvailable) and C_Spell then
+        local spellID = Bars.Call(assisted.GetActionSpell)
+        local spell = Bars.Number(spellID) and spellID > 0 and Bars.Call(C_Spell.GetSpellInfo, spellID)
+        if Bars.Table(spell) then add(spell.name, spell.iconID, spellID) end
     end
     local api = C_SpellBook
     if api and api.GetNumSpellBookSkillLines then
@@ -28,8 +35,12 @@ local function spellList()
             if info and (not info.offSpecID or info.offSpecID == 0) then
                 for slot = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
                     local item = api.GetSpellBookItemInfo(slot, bank)
-                    if item and item.itemType == Enum.SpellBookItemType.Spell and not item.isPassive then
-                        add(item.name, item.iconID)
+                    if item and item.itemType == Enum.SpellBookItemType.Spell and not item.isOffSpec then
+                        local entry = not item.isPassive and Bars.Text(item.name)
+                            and {name = item.name, icon = item.iconID} or false
+                        if Bars.Number(item.actionID) then byID[item.actionID] = byID[item.actionID] or entry end
+                        if Bars.Number(item.spellID) then byID[item.spellID] = byID[item.spellID] or entry end
+                        if entry then add(entry.name, entry.icon) end
                     end
                 end
             end
@@ -44,18 +55,21 @@ local function spellList()
             end
         end
     end
-    table.sort(list, function(a,b) return a.name < b.name end)
-    return list
+    table.sort(list, function(a,b)
+        if a.assistant ~= b.assistant then return a.assistant ~= nil end
+        return a.name < b.name
+    end)
+    return list, byID
 end
 
 local function start(index)
-    editing, draft, spells = index, {}, spellList()
+    editing, draft, spells = index, {}, Buddy.GetRotationSpells()
     local old = records()[index]
     resetMode=old and old.resetMode or "none"
     if old then
         for i, step in ipairs(old.steps) do draft[i] = step end
     end
-    leftPage, rightPage = 1, 1
+    leftPage, rightPage = 0, 0
     nameBox:SetText(old and old.label or "")
     draw()
 end
@@ -91,7 +105,7 @@ local function queueIconRefresh()
                     local action = button.action
                     if not Bars.Number(action) then action = button:GetAttribute("action") end
                     local texture
-                    if icon and Bars.Number(action) then
+                    if Bars.Public(icon) and icon and Bars.Number(action) then
                         local runner = macroRunners[action]
                         if runner == nil then
                             local kind, index = Bars.Call(GetActionInfo, action)
@@ -119,7 +133,7 @@ local function queueIconRefresh()
                             end
                             if not texture or texture == questionIcon then
                                 local step = runner:GetAttribute("next")
-                                texture = runner.rotationIcons[step]
+                                texture = Bars.Number(step) and runner.rotationIcons[step]
                             end
                         end
                     end
@@ -145,43 +159,33 @@ local function queueIconRefresh()
 end
 
 local quietUntil
-local cooldownErrors = {
-    ERR_ABILITY_COOLDOWN = true,
-    ERR_SPELL_COOLDOWN = true,
-}
-
-local function isCooldownError(errorType, message)
-    if Bars.Number(errorType) and GetGameMessageInfo then
-        local name = GetGameMessageInfo(errorType)
-        if Bars.Text(name) and cooldownErrors[name] then return true end
-    end
-    return Bars.Text(message) and
-        (message == ERR_ABILITY_COOLDOWN or message == ERR_SPELL_COOLDOWN)
-end
-
-local function installCooldownFilter()
+local function installRotationErrorFilter()
     local frame = UIErrorsFrame
     if not frame or frame:IsForbidden() or frame:IsProtected() or InCombatLockdown() then return end
     local onEvent = frame:GetScript("OnEvent")
     if not onEvent then return end
-    frame:SetScript("OnEvent", function(self, event, errorType, message, ...)
-        if event == "UI_ERROR_MESSAGE" and quietUntil and GetTime() <= quietUntil and
-            isCooldownError(errorType, message) then
-            return
-        end
-        return onEvent(self, event, errorType, message, ...)
+    frame:SetScript("OnEvent", function(self, event, ...)
+        -- The macro marks each key press before attempting a cast.
+        if event == "UI_ERROR_MESSAGE" and quietUntil and GetTime() <= quietUntil then return end
+        return onEvent(self, event, ...)
     end)
 end
 
-local function mouseoverOptions(steps)
+local function sequenceButtonName(key)
+    -- Established character macros still point at the original secure buttons.
+    local prefix = key:match("^NRFRot%d+$") and "NRFSequence" or "ForeverBuddySequence"
+    return prefix .. key
+end
+
+local function mouseoverOptions(steps, friendlyOnly)
     local options = {}
     local api = C_Spell
     local helpful = api and api.IsSpellHelpful or IsHelpfulSpell
     local harmful = api and api.IsSpellHarmful or IsHarmfulSpell
     for i, step in ipairs(steps) do
         if step.mouseover == true then
-            local help = Bars.Call(helpful, step.name)
-            local harm = Bars.Call(harmful, step.name)
+            local help = not step.assistant and Bars.Call(helpful, step.name)
+            local harm = not friendlyOnly and (step.assistant or Bars.Call(harmful, step.name))
             local condition = help and "[@mouseover,help,nodead]" or ""
             if harm then condition = condition .. "[@mouseover,harm,nodead]" end
             if condition ~= "" then options[i] = condition end
@@ -194,6 +198,11 @@ local function castSequence(steps, options, once, resetTarget)
     local names, condition = {}
     for i, step in ipairs(steps) do
         if (not not step.oncePerTarget) == once then
+            if step.assistant then
+                if not resetTarget then return end
+                return nil, tr("Einzeltasten-Assistent: Für gemischte Folgen Reset Aus oder Kampf wählen, ohne 1×/Ziel für den Assistenten.",
+                    "Single-Button Assistant: For mixed sequences, choose Off or Combat and leave once-per-target off for the assistant.")
+            end
             local current = options[i] or ""
             if condition and condition ~= current then
                 if not resetTarget then return end
@@ -205,7 +214,7 @@ local function castSequence(steps, options, once, resetTarget)
             end
             condition = current
             for _ = 1, once and 1 or (step.repeats or 1) do
-                names[#names + 1] = step.name
+                names[#names + 1] = step.castName or step.name
             end
         end
     end
@@ -216,12 +225,50 @@ local function castSequence(steps, options, once, resetTarget)
     return "/castsequence " .. condition .. reset .. table.concat(names, ", ")
 end
 
-local function launcher(key, steps, mode, options)
+-- Resolves IDs for macro lines on both clients, including Forever's ranked spells.
+local function macroSpellName(spellID)
+    if not Bars.Number(spellID) then return end
+    local info = C_Spell and Bars.Call(C_Spell.GetSpellInfo, spellID)
+    if Bars.Table(info) and Bars.Text(info.name) then return info.name end
+    local name = Bars.Call(GetSpellInfo, spellID)
+    if Bars.Text(name) then return name end
+end
+
+-- Spell names for priority lines (cooldowns) cast before the sequence step on every press.
+local function priorityNames(spellIDs)
+    local names = {}
+    for _, spellID in ipairs(Bars.Table(spellIDs) and spellIDs or {}) do
+        names[#names + 1] = macroSpellName(spellID)
+    end
+    return names
+end
+
+local function launcher(record, options)
+    local key, steps, mode = record.key, record.steps, record.resetMode
+    local fallback = macroSpellName(record.fallback)
+    local priority = priorityNames(record.priority)
     local opening, problem = castSequence(steps, options, true, true)
     if problem then return nil, problem end
-    local lines = {opening}
+    local lines = {}
+    if record.attack == "melee" then
+        lines[1] = "/startattack [harm,nodead]"
+    elseif record.attack == "ranged" then
+        local autoShot = macroSpellName(75)
+        if autoShot then lines[1] = "/cast [harm,nodead] !" .. autoShot end
+    end
+    if opening then lines[#lines + 1] = opening end
+    -- Cooldowns first: a ready one takes the global cooldown, otherwise the line fails quietly.
+    local first, count = #lines + 1, 0
+    local priorityCondition = record.combatPriority and "[combat,harm,nodead] " or ""
+    for _, name in ipairs(priority) do
+        lines[#lines + 1] = "/cast " .. priorityCondition .. name
+        count = count + 1
+    end
     local cycle
-    if mode == "target" then
+    if #steps == 1 and steps[1].assistant then
+        local condition = options[1] and options[1] .. "[] " or ""
+        cycle = "/cast " .. condition .. steps[1].name
+    elseif mode == "target" then
         cycle, problem = castSequence(steps, options, false, true)
         if problem then return nil, problem end
     elseif mode == "none" then
@@ -234,28 +281,38 @@ local function launcher(key, steps, mode, options)
     elseif mode ~= "target" then
         for _, step in ipairs(steps) do
             if not step.oncePerTarget then
-                lines[#lines + 1] = "/click ForeverBuddySequence" .. key
+                lines[#lines + 1] = "/click " .. sequenceButtonName(key)
                 break
             end
         end
     end
+    if fallback and #lines > 0 then
+        local condition = record.combatPriority and "[harm,nodead] " or ""
+        lines[#lines + 1] = "/cast " .. condition .. fallback
+    end
     local body = table.concat(lines,"\n")
+    -- Priority lines need the quiet prefix; drop the last ones until the macro fits.
+    while count > 0 and #body + 4 > 255 do
+        table.remove(lines, first + count - 1)
+        count = count - 1
+        body = table.concat(lines,"\n")
+    end
     -- Leave room for existing sequences that already reach the macro limit.
-    local quietBody = "/brq\n"..body
+    local quietBody = "/nq\n"..body
     if #quietBody<=255 then body=quietBody end
     if #body>255 then
         return nil,tr("Folge zu lang für ein Makro.", "Sequence exceeds the macro length limit.")
     end
-    if (opening or cycle) and #body + #tooltipLine <= 255 then
+    if count == 0 and (opening or cycle) and #body + #tooltipLine <= 255 then
         body = tooltipLine .. body
     end
     return body
 end
 
-local function configure(key, steps, mode, options)
+local function configure(key, steps, mode, options, friendlyOnly)
     local runner = runners[key]
     if not runner then
-        runner = CreateFrame("Button","ForeverBuddySequence"..key,UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
+        runner = CreateFrame("Button",sequenceButtonName(key),UIParent,"SecureActionButtonTemplate,SecureHandlerStateTemplate")
         runner:RegisterForClicks("LeftButtonUp")
         runner:SetAttribute("useOnKeyDown",false)
         runner.RefreshRotationIcon = queueIconRefresh
@@ -267,6 +324,9 @@ local function configure(key, steps, mode, options)
             local condition = self:GetAttribute("mouseover"..step)
             local unit
             if condition then unit = SecureCmdOptionParse(condition .. " mouseover") end
+            if not unit and self:GetAttribute("friendlyOnly") then
+                unit = SecureCmdOptionParse("[help,nodead] target; player")
+            end
             self:SetAttribute("unit", unit)
             self:SetAttribute("next",step % count + 1)
             self:CallMethod("RefreshRotationIcon")
@@ -285,13 +345,14 @@ local function configure(key, steps, mode, options)
         runner.combatDriver=true
     end
     runner:SetAttribute("resetCombat",mode=="combat")
+    runner:SetAttribute("friendlyOnly", friendlyOnly)
     runner.rotationIcons = {}
     local count=0
     for i,step in ipairs(steps) do
         if not step.oncePerTarget then
             for attempt=1,step.repeats or 1 do
                 count=count+1
-                runner:SetAttribute("step"..count,step.name)
+                runner:SetAttribute("step"..count,step.assistant or step.castName or step.name)
                 runner:SetAttribute("mouseover"..count,options[i])
                 runner.rotationIcons[count] = step.icon or questionIcon
             end
@@ -310,15 +371,16 @@ end
 
 local function applySequence(record, body, options)
     local key, steps, mode = record.key, record.steps, record.resetMode
+    local friendlyOnly = record.preset == "heal" and not record.presetCustom
     if not body then
-        options = mouseoverOptions(steps)
+        options = mouseoverOptions(steps, friendlyOnly)
         local problem
-        body, problem = launcher(key, steps, mode, options)
+        body, problem = launcher(record, options)
         if not body then return nil, problem end
     end
     -- Existing action-bar macros must have a live target even before the
     -- character macro list is available during login.
-    if mode~="target" then configure(key,steps,mode,options) end
+    if mode~="target" then configure(key,steps,mode,options,friendlyOnly) end
     local index, scope = Bars.MacroLookup(key)
     local dynamic = body:sub(1, #tooltipLine) == tooltipLine
     local icon = dynamic and questionIcon or steps[1].icon or questionIcon
@@ -336,8 +398,8 @@ local function applySequence(record, body, options)
     end
     local runner = runners[key]
     if runner then
-        local click = "/click ForeverBuddySequence" .. key
-        runner.rotationBody = body:sub(-#click) == click and body or nil
+        local click = "/click " .. sequenceButtonName(key)
+        runner.rotationBody = body:find(click, 1, true) and body or nil
         queueIconRefresh()
     end
     return body
@@ -377,16 +439,20 @@ local function save()
         until scope == "missing"
     end
     local options = mouseoverOptions(draft)
-    local body, problem = launcher(key, draft, resetMode, options)
+    local record = {label=label,steps=draft,key=key,resetMode=resetMode,body=old and old.body,
+        fallback=old and old.fallback,priority=old and old.priority,attack=old and old.attack,
+        combatPriority=old and old.combatPriority}
+    local body, problem = launcher(record, options)
     if not body then
         hint:SetText(problem)
         return
     end
-    local record={label=label,steps=draft,key=key,resetMode=resetMode,body=old and old.body}
+    -- An edited default keeps its slot (no duplicate) but stops following the template.
+    if old and old.preset then record.preset,record.presetCustom=old.preset,true end
     records()[editing or (#records()+1)]=record
     Buddy.char.rotationSerial=serial
     problem=sync(record,body,options)
-    draft,editing,leftPage=nil,nil,1
+    draft,editing,leftPage=nil,nil,0
     draw()
     hint:SetText(tr("Gespeichert: ","Saved: ")..label..(problem and (" — "..problem) or ""))
 
@@ -395,7 +461,7 @@ end
 local function requestDelete()
     local record = records()[editing]
     if not record or InCombatLockdown() then return end
-    local dialog = "FOREVERBUDDY_DELETE_ROTATION"
+    local dialog = "BUDDYROTATION_DELETE"
     StaticPopupDialogs[dialog] = StaticPopupDialogs[dialog] or {
         text = tr("Folge „%s“ löschen?", "Delete sequence “%s”?"),
         button1 = DELETE, button2 = CANCEL, timeout = 0, whileDead = true, hideOnEscape = true,
@@ -415,256 +481,577 @@ local function requestDelete()
             end
             configure(target.key,{},nil,{})
             table.remove(records(),editing)
-            editing,draft,leftPage=nil,nil,1
+            editing,draft,leftPage=nil,nil,0
             draw()
         end,
     }
     StaticPopup_Show(dialog,record.label,nil,record)
 end
 
-local used = {rows=0,actions=0,mouseovers=0}
-local paperTitle, nameLabel
-local function lettering(parent, font)
-    return parent:CreateFontString(nil,"OVERLAY",font)
+-- Rotation window in the Aurora menu style. Layout: sequence list, or in edit mode a
+-- searchable spell list on the left and the ordered steps on the right. All lists scroll with
+-- the mouse wheel; one click on a spell appends it as the next step.
+local Menu = Buddy.AuroraMenu(Buddy.Style)
+local C = Menu.Color
+local WIDTH, MIN_HEIGHT, HEADER = 680, 520, 50
+local PAD, GAP, FOOT = 16, 16, 64
+local LEFT_W = 260
+local RIGHT_X = PAD + LEFT_W + GAP
+local RIGHT_W = WIDTH - PAD - RIGHT_X
+local ROW_H, STEP_H = 30, 34
+local ICON_UP = "Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up"
+local ICON_DOWN = "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up"
+local ICON_REMOVE = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
+local height = MIN_HEIGHT
+local subtitle, spellHeading, stepHeading, resetLabel, searchBox, emptyText
+local spellCount, stepCount, sequenceCount, priorityText
+local STEP_TOP = HEADER + 98
+local insets, pools, modeButtons, footer = {}, {sequence={}, spell={}, step={}}, {}, {}
+local filter = ""
+local spellOffset = 0
+local visible
+
+local function text(parent, role, color)
+    local fs = Menu.Text(parent, role, color)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    return fs
 end
-local function mouseoverCheckbox(y, i, step)
-    used.mouseovers = used.mouseovers + 1
-    local checkbox = controls.mouseovers[used.mouseovers]
-    if not checkbox then
-        checkbox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        checkbox:SetSize(24, 24)
-        checkbox:SetHitRectInsets(0, -60, 0, 0)
-        local label = lettering(checkbox, "GameFontNormalSmall")
-        label:SetPoint("LEFT", checkbox, "RIGHT", 0, 0)
-        label:SetTextColor(.18,.10,.045)
-        label:SetShadowOffset(0,0)
-        label:SetText("Mouseover")
-        controls.mouseovers[used.mouseovers] = checkbox
-    end
-    checkbox:ClearAllPoints()
-    checkbox:SetPoint("TOPLEFT", 528, -y - 4)
-    checkbox:SetChecked(step.mouseover == true)
-    checkbox:SetScript("OnClick", function(self)
-        if InCombatLockdown() then
-            self:SetChecked(step.mouseover == true)
-            return
+
+local function inputBox(box)
+    if Menu.EditBox then return Menu.EditBox(box) end
+    for _, key in ipairs({"Left", "Middle", "Right"}) do
+        local piece = box[key]
+        if piece and type(piece) ~= "function" then
+            piece:SetDesaturated(true)
+            piece:SetVertexColor(.55, .78, .71, 1)
         end
-        local updated = {}
-        for key, value in pairs(step) do updated[key] = value end
-        updated.mouseover = self:GetChecked() == true
-        draft[i] = updated
+    end
+    Menu.Font(box, "body", nil, C.text)
+    return box
+end
+
+local function tooltip(owner, line1, line2)
+    owner:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(line1, 1, 1, 1)
+        if line2 then GameTooltip:AddLine(line2, nil, nil, nil, true) end
+        GameTooltip:Show()
+    end)
+    owner:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function inset(x, y, w)
+    local frame = CreateFrame("Frame", nil, panel)
+    frame:SetPoint("TOPLEFT", x, -y)
+    frame:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", x, FOOT)
+    frame:SetWidth(w)
+    Menu.Inset(frame)
+    frame:EnableMouseWheel(true)
+    frame.top = y
+    return frame
+end
+
+local function capacity(frame, rowHeight)
+    return math.max(1, math.floor((height - frame.top - FOOT - 8) / rowHeight))
+end
+
+local function scroll(frame, setter, getter, total, rowHeight)
+    frame:SetScript("OnMouseWheel", function(_, delta)
+        local rows = capacity(frame, rowHeight)
+        local maximum = math.max(0, total() - rows)
+        setter(math.max(0, math.min(maximum, getter() - delta * 3)))
         draw()
     end)
-    checkbox:Show()
 end
-local function button(x,y,w,label,click,drag,kind)
-    local row = kind=="paper" or kind=="step"
-    local pool = row and "rows" or "actions"
-    used[pool]=used[pool]+1
-    local b=controls[pool][used[pool]]
-    if not b then
-        b=CreateFrame("Button",nil,panel,(not row) and "UIPanelButtonTemplate" or nil)
-        if row then
-            b.text=lettering(b,"GameFontNormal")
-            b.text:SetTextColor(.18,.10,.045)
-            b.text:SetShadowOffset(0,0)
-            b.text:SetPoint("LEFT",4,0)
-            b.text:SetPoint("RIGHT",-4,0)
-            b.text:SetJustifyH("LEFT")
-            b.text:SetWordWrap(false)
-            b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+
+-- A flat list row: subtle stripe, mint hover, icon and label. Used for sequences and spells.
+local function listRow(pool, parent, index)
+    local row = pools[pool][index]
+    if row then return row end
+    row = CreateFrame("Button", nil, parent)
+    row.stripe = row:CreateTexture(nil, "BACKGROUND")
+    row.stripe:SetAllPoints()
+    row.stripe:SetColorTexture(C.inset[1], C.inset[2], C.inset[3], index % 2 == 0 and .9 or .35)
+    local hover = row:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(C.highlight))
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(22, 22)
+    row.icon:SetPoint("LEFT", 6, 0)
+    row.icon:SetTexCoord(.08, .92, .08, .92)
+    row.label = text(row, "body")
+    row.label:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
+    row.label:SetPoint("RIGHT", -8, 0)
+    row.detail = text(row, "small", C.muted)
+    row.detail:SetJustifyH("RIGHT")
+    row.detail:SetPoint("RIGHT", -10, 0)
+    pools[pool][index] = row
+    return row
+end
+
+local function iconButton(parent, texture, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(22, 22)
+    b:SetNormalTexture(texture)
+    b:SetHighlightTexture(texture, "ADD")
+    local normal, highlight = b:GetNormalTexture(), b:GetHighlightTexture()
+    normal:SetDesaturated(true)
+    normal:SetVertexColor(.74, .88, .83, 1)
+    highlight:SetDesaturated(true)
+    highlight:SetVertexColor(unpack(C.highlight))
+    tooltip(b, tip)
+    return b
+end
+
+local function stepRow(index)
+    local row = pools.step[index]
+    if row then return row end
+    local parent = insets.step
+    row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(STEP_H - 2)
+    row.stripe = row:CreateTexture(nil, "BACKGROUND")
+    row.stripe:SetAllPoints()
+    row.stripe:SetColorTexture(C.inset[1], C.inset[2], C.inset[3], index % 2 == 0 and .9 or .35)
+    row.number = text(row, "small", C.amber)
+    row.number:SetJustifyH("RIGHT")
+    row.number:SetPoint("LEFT", 2, 0)
+    row.number:SetWidth(18)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(22, 22)
+    row.icon:SetPoint("LEFT", 24, 0)
+    row.icon:SetTexCoord(.08, .92, .08, .92)
+    row.label = text(row, "body")
+    row.label:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+    row.label:SetWidth(112)
+    row.count = Menu.Button(CreateFrame("Button", nil, row, "UIPanelButtonTemplate"))
+    row.count:SetSize(54, 24)
+    row.count:SetPoint("LEFT", 172, 0)
+    row.count:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    tooltip(row.count, tr("Wiederholungen", "Repeats"),
+        tr("Linksklick: mehr · Rechtsklick: weniger. Nach 5× folgt „1×/Ziel“.",
+            "Left-click: more · right-click: fewer. After 5× comes “1×/unit”."))
+    row.mouseover = Menu.Check(CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate"))
+    row.mouseover:SetSize(22, 22)
+    row.mouseover:SetPoint("LEFT", 232, 0)
+    tooltip(row.mouseover, "Mouseover", tr("Zauber auf das Ziel unter dem Mauszeiger wirken.",
+        "Cast on the unit under the mouse cursor."))
+    local mo = text(row, "small", C.muted)
+    mo:SetPoint("LEFT", row.mouseover, "RIGHT", 0, 0)
+    mo:SetText("MO")
+    row.up = iconButton(row, ICON_UP, tr("Nach oben", "Move up"))
+    row.up:SetPoint("LEFT", 284, 0)
+    row.down = iconButton(row, ICON_DOWN, tr("Nach unten", "Move down"))
+    row.down:SetPoint("LEFT", row.up, "RIGHT", 2, 0)
+    row.remove = iconButton(row, ICON_REMOVE, tr("Entfernen", "Remove"))
+    row.remove:SetPoint("LEFT", row.down, "RIGHT", 4, 0)
+    pools.step[index] = row
+    return row
+end
+
+local function matches(spell)
+    if filter == "" then return true end
+    return spell.name:lower():find(filter, 1, true) ~= nil
+end
+
+local function filteredSpells()
+    local list = {}
+    for _, spell in ipairs(spells or {}) do
+        if matches(spell) then list[#list + 1] = spell end
+    end
+    return list
+end
+
+local function setCount(fs, count, singular, plural)
+    fs:SetText(("%d %s"):format(count, count == 1 and singular or plural))
+end
+
+local function hideAll()
+    for _, pool in pairs(pools) do
+        for _, row in ipairs(pool) do row:Hide() end
+    end
+end
+
+local function stepLabel(step)
+    return step.oncePerTarget and tr("1×/Ziel", "1×/unit") or (step.repeats or 1) .. "×"
+end
+
+local function drawList()
+    local list = records()
+    local rows = capacity(insets.sequence, 36)
+    leftPage = math.max(0, math.min(leftPage, math.max(0, #list - rows)))
+    for slot = 1, rows do
+        local i = leftPage + slot
+        local record = list[i]
+        if record then
+            local row = listRow("sequence", insets.sequence, slot)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 4, -4 - (slot - 1) * 36)
+            row:SetPoint("TOPRIGHT", -4, -4 - (slot - 1) * 36)
+            row:SetHeight(34)
+            row.icon:SetTexture(record.steps[1] and record.steps[1].icon or questionIcon)
+            row.label:SetText(record.label)
+            row.label:SetPoint("RIGHT", row.detail, "LEFT", -8, 0)
+            local modes = {combat = tr("Kampf", "Combat"), target = tr("Zielwechsel", "Target")}
+            local steps = #record.steps
+            row.detail:SetText(steps .. (steps == 1 and tr(" Schritt", " step") or tr(" Schritte", " steps"))
+                .. (modes[record.resetMode] and (" · " .. modes[record.resetMode]) or ""))
+            row:RegisterForDrag("LeftButton")
+            row:SetScript("OnClick", function() searchBox:SetText("") start(i) end)
+            row:SetScript("OnDragStart", function()
+                if InCombatLockdown() then return end
+                local index = Bars.MacroLookup(record.key)
+                if index then PickupMacro(index) end
+            end)
+            row:Show()
         end
-
-        controls[pool][used[pool]]=b
     end
-    if row then b.text:SetText(label) else b:SetText(label) end
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT",x,-y)
-    b:SetSize(w,32)
-    if kind=="counter" then b:RegisterForClicks("LeftButtonUp","RightButtonUp")
-    else b:RegisterForClicks("LeftButtonUp") end
-    if kind=="counter" then
-        b:SetScript("OnClick",nil)
-        b:SetScript("OnMouseUp",function(self,mouse)
-            if self:IsMouseOver() and (mouse=="LeftButton" or mouse=="RightButton") then click(self,mouse) end
-        end)
+    setCount(sequenceCount, #list, tr("Folge", "sequence"), tr("Folgen", "sequences"))
+    emptyText:SetShown(#list == 0)
+    hint:SetText(tr("Folge anklicken zum Bearbeiten, in die Aktionsleiste ziehen zum Benutzen.",
+        "Click a sequence to edit it, drag it onto your action bar to use it."))
+end
+
+local function drawSpells()
+    local list = filteredSpells()
+    local rows = capacity(insets.spell, ROW_H)
+    spellOffset = math.max(0, math.min(spellOffset, math.max(0, #list - rows)))
+    for slot = 1, rows do
+        local spell = list[spellOffset + slot]
+        if spell then
+            local row = listRow("spell", insets.spell, slot)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 4, -4 - (slot - 1) * ROW_H)
+            row:SetPoint("TOPRIGHT", -4, -4 - (slot - 1) * ROW_H)
+            row:SetHeight(ROW_H - 2)
+            row.icon:SetTexture(spell.icon or questionIcon)
+            row.label:SetText(spell.name)
+            row.label:SetTextColor(unpack(spell.assistant and C.mint or C.text))
+            row.detail:SetText("")
+            row:RegisterForDrag()
+            row:SetScript("OnDragStart", nil)
+            row:SetScript("OnClick", function()
+                if not draft then return end
+                draft[#draft + 1] = spell
+                rightPage = math.max(0, #draft - capacity(insets.step, STEP_H))
+                draw()
+            end)
+            row:Show()
+        end
+    end
+    setCount(spellCount, #list, tr("Zauber", "spell"), tr("Zauber", "spells"))
+end
+
+local function replaceStep(i, changes)
+    if not (draft and draft[i]) then return end
+    local updated = {}
+    for key, value in pairs(draft[i]) do updated[key] = value end
+    for key, value in pairs(changes) do updated[key] = value end
+    draft[i] = updated
+end
+
+local function drawSteps()
+    local record = editing and records()[editing]
+    local priority = record and priorityNames(record.priority) or {}
+    if #priority > 0 then
+        local title = record.combatPriority and tr("Priorität im Kampf", "Priority in combat") or tr("Priorität", "Priority")
+        priorityText:SetText(title .. " · " .. table.concat(priority, ", "))
+        priorityText:Show()
     else
-        b:SetScript("OnMouseUp",nil)
-        b:SetScript("OnClick",click)
+        priorityText:Hide()
     end
-    if drag then b:RegisterForDrag("LeftButton") else b:RegisterForDrag() end
-    b:SetScript("OnDragStart",drag)
-    b:Show()
-end
-
-local function page(list,n,x,setPage,render)
-    local pages = math.max(1,math.ceil(#list/8))
-    n = math.min(n,pages)
-    for row=1,8 do
-        local i=(n-1)*8+row
-        if list[i] then render(i,list[i],88+(row-1)*36) end
+    local top = STEP_TOP + (#priority > 0 and 22 or 0)
+    if insets.step.top ~= top then
+        insets.step:SetPoint("TOPLEFT", panel, "TOPLEFT", RIGHT_X, -top)
+        insets.step.top = top
     end
-    if n>1 then button(x,384,36,"<",function() setPage(n-1) draw() end) end
-    if n<pages then button(x+40,384,36,">",function() setPage(n+1) draw() end) end
-end
-
-local function caption(step)
-    return ("|T%s:24|t  %s"):format(step.icon or 134400,step.name)
+    local rows = capacity(insets.step, STEP_H)
+    rightPage = math.max(0, math.min(rightPage, math.max(0, #draft - rows)))
+    for slot = 1, rows do
+        local i = rightPage + slot
+        local step = draft[i]
+        if step then
+            local row = stepRow(slot)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 4, -4 - (slot - 1) * STEP_H)
+            row:SetPoint("TOPRIGHT", -4, -4 - (slot - 1) * STEP_H)
+            row.number:SetText(i)
+            row.icon:SetTexture(step.icon or questionIcon)
+            row.label:SetText(step.name)
+            row.count:SetText(stepLabel(step))
+            row.count:SetScript("OnClick", function(_, mouse)
+                local current = step.oncePerTarget and 6 or (step.repeats or 1)
+                local nextMode = (current - 1 + (mouse == "RightButton" and -1 or 1)) % 6 + 1
+                replaceStep(i, {oncePerTarget = nextMode == 6, repeats = nextMode == 6 and 1 or nextMode})
+                draw()
+            end)
+            row.mouseover:SetChecked(step.mouseover == true)
+            row.mouseover:SetScript("OnClick", function(self)
+                if InCombatLockdown() then self:SetChecked(step.mouseover == true) return end
+                replaceStep(i, {mouseover = self:GetChecked() == true})
+                draw()
+            end)
+            row.up:SetEnabled(i > 1)
+            row.down:SetEnabled(i < #draft)
+            row.up:SetAlpha(i > 1 and 1 or .35)
+            row.down:SetAlpha(i < #draft and 1 or .35)
+            for button, delta in pairs({[row.up] = -1, [row.down] = 1}) do
+                button:SetScript("OnClick", function()
+                    local j = i + delta
+                    if not (draft and draft[i] and draft[j]) then return end
+                    draft[i], draft[j] = draft[j], draft[i]
+                    if j <= rightPage then rightPage = j - 1 elseif j > rightPage + rows then rightPage = j - rows end
+                    draw()
+                end)
+            end
+            row.remove:SetScript("OnClick", function()
+                if not (draft and draft[i]) then return end
+                table.remove(draft, i)
+                draw()
+            end)
+            row:Show()
+        end
+    end
+    setCount(stepCount, #draft, tr("Schritt", "step"), tr("Schritte", "steps"))
+    local fallback = record and macroSpellName(record.fallback)
+    stepHeading:SetText(tr("Reihenfolge", "Order") .. (fallback and tr(" · Assistent als Reserve", " · Assistant fallback") or ""))
+    emptyText:SetShown(#draft == 0)
 end
 
 draw = function()
-    for pool,buttons in pairs(controls) do
-        used[pool]=0
-        for _,b in ipairs(buttons) do b:Hide() end
-    end
-    title:SetShown(draft~=nil)
-    nameLabel:SetShown(draft~=nil)
-    nameBox:SetShown(draft~=nil)
-    paperTitle:SetText(draft and tr("Zauber","Spells") or tr("Meine Folgen","My sequences"))
-    hint:SetTextColor(.22,.13,.06)
-    hint:SetText("")
-    if not draft then
-        page(records(),leftPage,18,function(n) leftPage=n end,function(i,record,y)
-            button(18,y,490,caption({name=record.label,icon=record.steps[1].icon}),function() start(i) end,function()
-                if InCombatLockdown() then return end
-                local index=Bars.MacroLookup(record.key)
-                if index then PickupMacro(index) end
-            end,"paper")
-        end)
-        button(18,425,230,tr("+ Neue Folge","+ New sequence"),function() start(nil) end,nil,"paper")
-        hint:SetText(tr("Folge in die Aktionsleiste ziehen","Drag a sequence onto your action bar"))
+    if not panel then return end
+    hideAll()
+    footer.delete:Hide()
+    local editMode = draft ~= nil
+    for _, region in ipairs(visible.list) do region:SetShown(not editMode) end
+    for _, region in ipairs(visible.edit) do region:SetShown(editMode) end
+    hint:SetTextColor(unpack(C.muted))
+    if not editMode then
+        subtitle:SetText(tr("Deine Zauberfolgen für die Aktionsleisten", "Your spell sequences for the action bars"))
+        -- Parent the text to the inset: child frames draw above the panel's own regions.
+        emptyText:SetParent(insets.sequence)
+        emptyText:ClearAllPoints()
+        emptyText:SetPoint("CENTER", insets.sequence, "CENTER")
+        emptyText:SetText(tr("Noch keine Folge. Starte mit „+ Neue Folge“.", "No sequence yet. Start with “+ New sequence”."))
+        drawList()
         return
     end
-    local modes={{"none",tr("Aus","Off")},{"combat",tr("Kampf","Combat")},{"target",tr("Zielwechsel","Target")}}
-    local x=12
-    for _,option in ipairs(modes) do
-        local mode,label=option[1],option[2]
-        local width=mode=="target" and 96 or 58
-        if mode==resetMode then
-            label="|TInterface\\Buttons\\UI-CheckBox-Check:16:16|t"..label
-        end
-        button(x,43,width,label,function()
-            if InCombatLockdown() then return end
-            resetMode=mode
-            draw()
-        end)
-        x=x+width+1
-    end
-    if resetMode=="target" then
-        hint:SetText(tr("Zielwechsel: Nächster Schritt nach erfolgreichem Zauber.","Target reset: advance after a successful spell."))
-    elseif resetMode=="combat" then
+    subtitle:SetText(editing and tr("Folge bearbeiten", "Edit sequence") or tr("Neue Folge", "New sequence"))
+    emptyText:SetParent(insets.step)
+    emptyText:ClearAllPoints()
+    emptyText:SetPoint("CENTER", insets.step, "CENTER")
+    emptyText:SetText(tr("Links einen Zauber anklicken,\num ihn als Schritt anzuhängen.",
+        "Click a spell on the left\nto append it as a step."))
+    for mode, b in pairs(modeButtons) do Menu.Select(b, mode == resetMode) end
+    footer.delete:SetShown(editing ~= nil)
+    -- Standard sequences return automatically after deletion, so the action is really a reset.
+    local current = editing and records()[editing]
+    footer.delete:SetText(current and current.preset and tr("Zurücksetzen", "Reset") or tr("Löschen", "Delete"))
+    if resetMode == "target" then
+        hint:SetText(tr("Zielwechsel: Die Folge beginnt bei jedem neuen Ziel wieder bei Schritt 1.",
+            "Target: the sequence restarts at step 1 for every new target."))
+    elseif resetMode == "combat" then
         hint:SetText(tr("Kampf: Nach Kampfende beginnt die Folge wieder bei Schritt 1.",
-            "Combat: The sequence resets to step 1 when combat ends."))
+            "Combat: the sequence resets to step 1 when combat ends."))
+    else
+        hint:SetText(tr("Zauber links anklicken · Mausrad scrollt · Reihenfolge rechts anpassen",
+            "Click spells on the left · mouse wheel scrolls · adjust the order on the right"))
     end
-    page(spells,leftPage,12,function(n) leftPage=n end,function(_,spell,y)
-        button(12,y,201,caption(spell),function()
-            draft[#draft+1]=spell
-            rightPage=math.ceil(#draft/8)
-            draw()
-        end,nil,"paper")
+    drawSpells()
+    drawSteps()
+end
+
+local function build()
+    panel = CreateFrame("Frame", nil, UIParent)
+    panel:SetSize(WIDTH, height)
+    panel:SetClampedToScreen(true)
+    panel:EnableMouse(true)
+    Menu.Window(panel, HEADER)
+    title = Menu.Text(panel, "title")
+    title:SetPoint("TOPLEFT", PAD, -12)
+    title:SetText("BuddyRotation")
+    subtitle = text(panel, "small", C.muted)
+    subtitle:SetPoint("TOPLEFT", PAD, -34)
+    local close = Menu.Close(CreateFrame("Button", nil, panel, "UIPanelCloseButton"))
+    close:SetScript("OnClick", function() panel:Hide() end)
+    visible = {list = {}, edit = {}}
+
+    -- List mode
+    insets.sequence = inset(PAD, HEADER + 34, WIDTH - 2 * PAD)
+    scroll(insets.sequence, function(v) leftPage = v end, function() return leftPage end,
+        function() return #records() end, 36)
+    local listHeading = text(panel, "heading")
+    listHeading:SetPoint("BOTTOMLEFT", insets.sequence, "TOPLEFT", 2, 8)
+    listHeading:SetText(tr("Meine Folgen", "My sequences"))
+    sequenceCount = text(panel, "small", C.muted)
+    sequenceCount:SetJustifyH("RIGHT")
+    sequenceCount:SetPoint("BOTTOMRIGHT", insets.sequence, "TOPRIGHT", -2, 8)
+    local new = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
+    new:SetSize(190, 30)
+    new:SetPoint("BOTTOMLEFT", PAD, 18)
+    new:SetText(tr("+ Neue Folge", "+ New sequence"))
+    new:SetScript("OnClick", function() searchBox:SetText("") start(nil) end)
+    for _, region in ipairs({insets.sequence, listHeading, sequenceCount, new}) do
+        visible.list[#visible.list + 1] = region
+    end
+
+    -- Edit mode, left column: searchable spell list
+    spellHeading = text(panel, "heading")
+    spellHeading:SetPoint("TOPLEFT", PAD + 2, -(HEADER + 12))
+    spellHeading:SetText(tr("Zauber", "Spells"))
+    spellCount = text(panel, "small", C.muted)
+    spellCount:SetJustifyH("RIGHT")
+    spellCount:SetPoint("TOPRIGHT", panel, "TOPLEFT", PAD + LEFT_W - 2, -(HEADER + 15))
+    searchBox = inputBox(CreateFrame("EditBox", nil, panel, "InputBoxTemplate"))
+    searchBox:SetPoint("TOPLEFT", PAD + 6, -(HEADER + 34))
+    searchBox:SetSize(LEFT_W - 6, 24)
+    searchBox:SetAutoFocus(false)
+    searchBox:SetMaxLetters(40)
+    local searchHint = text(searchBox, "small", C.disabled)
+    searchHint:SetPoint("LEFT", 2, 0)
+    searchHint:SetText(tr("Suchen …", "Search …"))
+    searchBox:SetScript("OnTextChanged", function(self)
+        local value = self:GetText() or ""
+        searchHint:SetShown(value == "")
+        filter, spellOffset = value:lower(), 0
+        if draft then draw() end
     end)
-    page(draft,rightPage,232,function(n) rightPage=n end,function(i,spell,y)
-        button(230,y,129,i.."  "..caption(spell),nil,nil,"step")
-        button(359,y,54,spell.oncePerTarget and tr("1×/Ziel","1×/unit") or (spell.repeats or 1).."×",function(_,mouseButton)
-            local current=spell.oncePerTarget and 6 or (spell.repeats or 1)
-            local delta=mouseButton=="RightButton" and -1 or 1
-            local nextMode=(current-1+delta)%6+1
-            draft[i]={name=spell.name,icon=spell.icon,oncePerTarget=nextMode==6,repeats=nextMode==6 and 1 or nextMode,
-                mouseover=spell.mouseover}
+    searchBox:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() end)
+    searchBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local first = filteredSpells()[1]
+        if first and draft then
+            draft[#draft + 1] = first
+            rightPage = math.max(0, #draft - capacity(insets.step, STEP_H))
             draw()
-        end,nil,"counter")
-        for k,delta in ipairs({-1,1}) do
-            button(414+(k-1)*37,y,36,delta==-1 and tr("Auf","Up") or tr("Ab","Dn"),function()
-                local j=i+delta
-                if draft[j] then
-                    draft[i],draft[j]=draft[j],draft[i]
-                    rightPage=math.ceil(j/8)
-                    draw()
-                end
-            end)
         end
-        button(488,y,31,"X",function()
-            table.remove(draft,i)
-            rightPage=math.max(1,math.min(rightPage,math.ceil(#draft/8)))
+    end)
+    insets.spell = inset(PAD, HEADER + 66, LEFT_W)
+    scroll(insets.spell, function(v) spellOffset = v end, function() return spellOffset end,
+        function() return #filteredSpells() end, ROW_H)
+
+    -- Edit mode, right column: name, restart mode and steps
+    local nameLabel = text(panel, "body", C.muted)
+    nameLabel:SetPoint("TOPLEFT", RIGHT_X + 2, -(HEADER + 16))
+    nameLabel:SetText("Name")
+    nameBox = inputBox(CreateFrame("EditBox", nil, panel, "InputBoxTemplate"))
+    nameBox:SetPoint("TOPLEFT", RIGHT_X + 96, -(HEADER + 10))
+    nameBox:SetSize(RIGHT_W - 96, 24)
+    nameBox:SetAutoFocus(false)
+    nameBox:SetMaxLetters(32)
+    nameBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    nameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    resetLabel = text(panel, "body", C.muted)
+    resetLabel:SetPoint("TOPLEFT", RIGHT_X + 2, -(HEADER + 44))
+    resetLabel:SetText(tr("Neustart", "Restart"))
+    local x = RIGHT_X + 90
+    for _, option in ipairs({{"none", tr("Aus", "Off"), 70}, {"combat", tr("Kampf", "Combat"), 84},
+        {"target", tr("Zielwechsel", "Target"), RIGHT_W - 90 - 70 - 84 - 8}}) do
+        local mode = option[1]
+        local b = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
+        b:SetSize(option[3], 26)
+        b:SetPoint("TOPLEFT", x, -(HEADER + 38))
+        b:SetText(option[2])
+        b:SetScript("OnClick", function()
+            if InCombatLockdown() then return end
+            resetMode = mode
             draw()
         end)
-        mouseoverCheckbox(y, i, spell)
-    end)
-    if editing then button(12,425,112,tr("Löschen","Delete"),requestDelete) end
-    button(230,425,112,tr("Zurück","Back"),function() draft=nil leftPage=1 draw() end)
-    button(350,425,169,tr("Speichern","Save"),save,nil,"save")
+        modeButtons[mode] = b
+        visible.edit[#visible.edit + 1] = b
+        x = x + option[3] + 4
+    end
+    priorityText = text(panel, "body", C.text)
+    priorityText:SetPoint("TOPLEFT", RIGHT_X + 2, -(HEADER + 74))
+    priorityText:SetWidth(RIGHT_W - 4)
+    insets.step = inset(RIGHT_X, STEP_TOP, RIGHT_W)
+    scroll(insets.step, function(v) rightPage = v end, function() return rightPage end,
+        function() return draft and #draft or 0 end, STEP_H)
+    stepHeading = text(panel, "small", C.amber)
+    stepHeading:SetPoint("BOTTOMLEFT", insets.step, "TOPLEFT", 2, 4)
+    stepHeading:SetWidth(RIGHT_W - 74)
+    stepHeading:SetText(tr("Reihenfolge", "Order"))
+    stepCount = text(panel, "small", C.muted)
+    stepCount:SetJustifyH("RIGHT")
+    stepCount:SetPoint("BOTTOMRIGHT", insets.step, "TOPRIGHT", -2, 4)
+
+    footer.delete = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
+    footer.delete:SetSize(120, 30)
+    footer.delete:SetPoint("BOTTOMLEFT", PAD, 18)
+    footer.delete:SetText(tr("Löschen", "Delete"))
+    footer.delete:SetScript("OnClick", requestDelete)
+    footer.back = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
+    footer.back:SetSize(120, 30)
+    footer.back:SetPoint("BOTTOMLEFT", RIGHT_X, 18)
+    footer.back:SetText(tr("Zurück", "Back"))
+    footer.back:SetScript("OnClick", function() draft = nil leftPage = 0 draw() end)
+    footer.save = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
+    footer.save:SetSize(RIGHT_W - 128, 30)
+    footer.save:SetPoint("BOTTOMRIGHT", -PAD, 18)
+    footer.save:SetText(tr("Speichern", "Save"))
+    footer.save:SetScript("OnClick", save)
+    for _, region in ipairs({spellHeading, spellCount, searchBox, insets.spell, nameLabel, nameBox, resetLabel,
+        insets.step, stepHeading, stepCount, priorityText, footer.back, footer.save}) do
+        visible.edit[#visible.edit + 1] = region
+    end
+
+    emptyText = text(panel, "body", C.muted)
+    emptyText:SetJustifyH("CENTER")
+    emptyText:SetWordWrap(true)
+    emptyText:SetDrawLayer("OVERLAY", 2)
+    hint = text(panel, "small", C.muted)
+    hint:SetJustifyH("RIGHT")
+    hint:SetPoint("BOTTOMRIGHT", -PAD, 52)
+    hint:SetPoint("BOTTOMLEFT", PAD, 52)
 end
 
 local tabs={}
-local paper
--- Mirror the active client's page art, including cropped atlas coordinates.
-local function pageArt(frame,depth)
-    for _,region in ipairs({frame:GetRegions()}) do
-        if region:IsObjectType("Texture") and region:IsVisible() then
-            local atlas=region:GetAtlas()
-            local path=region.GetTextureFilePath and region:GetTextureFilePath()
-            local key=(Bars.Text(atlas) and atlas or Bars.Text(path) and path or ""):lower()
-            if region:GetWidth()>220 and region:GetHeight()>220 and
-                (key:find("parchment") or key:find("spellbook") and
-                (key:find("background") or key:find("page") or key:find("interior"))) then
-                return region
-            end
-        end
-    end
-    if depth>0 then
-        for _,child in ipairs({frame:GetChildren()}) do
-            if child~=panel and not child:IsForbidden() and child:IsVisible() then
-                local art=pageArt(child,depth-1)
-                if art then return art end
-            end
-        end
+local OVERLAY_TOP = 74
+
+local function measure(frame, method)
+    local ok, value = pcall(frame[method], frame)
+    if ok and type(value) == "number" and not (issecretvalue and issecretvalue(value)) then return value end
+end
+
+-- Dock beside the book when there is room (minimised book). If the wide two-page book would push the
+-- window off screen, lay it over the right-hand page instead, below the book's title bar, so both fit.
+-- The book itself is never resized: changing Blizzard's spellbook from addon code would taint it.
+local function place(book)
+    local bookHeight, right = measure(book, "GetHeight"), measure(book, "GetRight")
+    local screen = measure(UIParent, "GetRight")
+    local bookScale, uiScale = measure(book, "GetEffectiveScale") or 1, measure(UIParent, "GetEffectiveScale") or 1
+    local fits = right and screen and (right + 6 + WIDTH) * bookScale <= screen * uiScale
+    panel:ClearAllPoints()
+    if fits or not right or not bookHeight or bookHeight - OVERLAY_TOP - 8 < 420 then
+        height = bookHeight and bookHeight > MIN_HEIGHT and math.floor(bookHeight) or MIN_HEIGHT
+        panel:SetHeight(height)
+        panel:SetPoint("TOPLEFT", book, "TOPRIGHT", 6, 0)
+    else
+        height = math.floor(bookHeight - OVERLAY_TOP - 8)
+        panel:SetHeight(height)
+        panel:SetPoint("TOPRIGHT", book, "TOPRIGHT", -8, -OVERLAY_TOP)
     end
 end
 
 local function toggle(book)
     if InCombatLockdown() or not Buddy.char then return end
     if panel and panel:IsShown() then panel:Hide() return end
-    if not panel then
-        panel=CreateFrame("Frame",nil,UIParent)
-        panel:SetSize(620,495)
-        panel:SetClampedToScreen(true)
-        panel:EnableMouse(true)
-        paper=panel:CreateTexture(nil,"BACKGROUND")
-        paper:SetAllPoints()
-        paperTitle=lettering(panel,"QuestTitleFontBlackShadow")
-        paperTitle:SetShadowOffset(0,0)
-        paperTitle:SetPoint("TOPLEFT",18,-18)
-        title=lettering(panel,"QuestTitleFontBlackShadow")
-        title:SetPoint("TOPLEFT",231,-18)
-        title:SetText(tr("Folge bearbeiten","Edit sequence"))
-        nameLabel=lettering(panel,"GameFontNormal")
-        nameLabel:SetTextColor(.18,.10,.045)
-        nameLabel:SetPoint("TOPLEFT",232,-54)
-        nameLabel:SetText("Name")
-        hint=lettering(panel,"GameFontNormalSmall")
-        hint:SetPoint("BOTTOM",0,10)
-        nameBox=CreateFrame("EditBox",nil,panel,"InputBoxTemplate")
-        nameBox:SetPoint("TOPLEFT",280,-44)
-        nameBox:SetSize(233,30)
-        nameBox:SetAutoFocus(false)
-        nameBox:SetMaxLetters(32)
-        local close=CreateFrame("Button",nil,panel,"UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT")
-        close:SetScript("OnClick",function() panel:Hide() end)
-    end
-    panel:SetParent(book)
-    panel:SetFrameLevel(book:GetFrameLevel()+30)
-    panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT",book,"TOPRIGHT",6,0)
-    local art=pageArt(book,4)
-    if art then
-        if art:GetAtlas() then paper:SetAtlas(art:GetAtlas()) else paper:SetTexture(art:GetTexture()) end
-        paper:SetTexCoord(art:GetTexCoord())
+    if not panel then build() end
+    panel:SetParent(book or UIParent)
+    panel:SetFrameStrata("HIGH")
+    panel:SetFrameLevel((book and book:GetFrameLevel() or 0)+30)
+    if book then
+        place(book)
     else
-        paper:SetTexture("Interface\\Spellbook\\UI-SpellbookPanel-Page1")
-        paper:SetTexCoord(0,1,0,1)
+        -- No spellbook to dock to: show the editor on its own.
+        height = MIN_HEIGHT
+        panel:SetHeight(height)
+        panel:ClearAllPoints()
+        panel:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
-    draft,leftPage=nil,1
+    draft,editing,leftPage=nil,nil,0
+    filter,spellOffset="",0
+    searchBox:SetText("")
     panel:Show()
     draw()
 end
@@ -677,19 +1064,12 @@ local function attach(book)
     local resize=header.MaximizeMinimizeButton or header.MaximizeMinimizeFrame
     -- The title controls can sit outside the clipped spellbook content frame.
     local owner=close and close:GetParent() or header
-    local tab=CreateFrame("Button",nil,owner)
+    local tab=Menu.Button(CreateFrame("Button",nil,owner))
     tab:SetSize(112,22)
+    tab:SetText("Rotation")
     tab:SetFrameStrata(close and close:GetFrameStrata() or header:GetFrameStrata())
     tab:SetFrameLevel(math.max(owner:GetFrameLevel(),close and close:GetFrameLevel() or 0,
         resize and resize:GetFrameLevel() or 0)+2)
-    local face=tab:CreateTexture(nil,"ARTWORK")
-    face:SetAllPoints()
-    face:SetTexture("Interface\\Buttons\\UI-Panel-Button-Up")
-    face:SetTexCoord(0,.625,0,.6875)
-    local label=tab:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    label:SetPoint("CENTER")
-    label:SetText("BuddyRotation")
-    tab:SetHighlightTexture("Interface\\Buttons\\UI-Panel-Button-Highlight","ADD")
     if resize and resize:IsShown() then
         tab:SetPoint("RIGHT",resize,"LEFT",-3,0)
     elseif close then
@@ -699,6 +1079,15 @@ local function attach(book)
     end
     tab:SetShown(book:IsShown())
     book:HookScript("OnShow",function() tab:Show() end)
+    -- Follow Blizzard's own minimise/maximise of the book while the window is open.
+    for frame in pairs({[book]=true,[header]=true}) do
+        frame:HookScript("OnSizeChanged",function()
+            if panel and panel:IsShown() and panel:GetParent()==book and not InCombatLockdown() then
+                place(book)
+                draw()
+            end
+        end)
+    end
     tab:SetScript("OnClick",function() toggle(book) end)
     book:HookScript("OnHide",function()
         tab:Hide()
@@ -716,14 +1105,17 @@ local function attachBooks()
 end
 
 function Buddy.InitializeRotation()
-    if SlashCmdList.BUDDYROTATION then return end
-    SLASH_BUDDYROTATIONQUIET1="/brq"
+    if SlashCmdList.NRFROTATION or SlashCmdList.BUDDYROTATION then return end
+    SLASH_BUDDYROTATIONQUIET1="/nq"
+    SLASH_BUDDYROTATIONQUIET2="/brq"
     SlashCmdList.BUDDYROTATIONQUIET=function()
         quietUntil=GetTime()+0.25
     end
     local pendingRestore=InCombatLockdown()
-    if not pendingRestore then installCooldownFilter() end
+    if not pendingRestore then installRotationErrorFilter() end
     restoreSequences()
+    -- Bundled defaults per class and spec (Presets.lua).
+    if Buddy.StartRotationPresets then Buddy.StartRotationPresets({records=records, sync=sync}) end
     attachBooks()
     if hooksecurefunc and ShowUIPanel then
         hooksecurefunc("ShowUIPanel",function(frame)
@@ -737,13 +1129,22 @@ function Buddy.InitializeRotation()
         end)
     end
     SLASH_BUDDYROTATION1="/buddyrotation"
-    SlashCmdList.BUDDYROTATION=function()
+    SlashCmdList.BUDDYROTATION=function(input)
+        local command=type(input)=="string" and input:lower():match("^%s*(%S+)")
+        if (command=="vorlage" or command=="defaults") and Buddy.ImportRotationPresets then
+            return Buddy.ImportRotationPresets(input:lower():match("^%s*%S+%s+(%S+)"))
+        end
         if InCombatLockdown() then return end
         for book in pairs(tabs) do if book:IsVisible() then toggle(book) return end end
-        if ToggleSpellBook then ToggleSpellBook("spell")
-        elseif PlayerSpellsUtil and PlayerSpellsUtil.ToggleSpellBook then PlayerSpellsUtil.ToggleSpellBook() end
+        if panel and panel:IsShown() and panel:GetParent()==UIParent then panel:Hide() return end
+        local ok, problem = pcall(function()
+            if PlayerSpellsUtil and PlayerSpellsUtil.ToggleSpellBook then PlayerSpellsUtil.ToggleSpellBook()
+            elseif ToggleSpellBook then ToggleSpellBook("spell") end
+        end)
+        if not ok and geterrorhandler then geterrorhandler()(problem) end
         attachBooks()
         for book in pairs(tabs) do if book:IsVisible() then toggle(book) return end end
+        toggle(nil)
     end
     local events=CreateFrame("Frame")
     for _, event in ipairs({
@@ -762,7 +1163,7 @@ function Buddy.InitializeRotation()
             if panel then panel:Hide() end
         elseif event=="ADDON_LOADED" or event=="PLAYER_REGEN_ENABLED" then
             if pendingRestore and not InCombatLockdown() then
-                installCooldownFilter()
+                installRotationErrorFilter()
                 restoreSequences()
                 pendingRestore=false
             end

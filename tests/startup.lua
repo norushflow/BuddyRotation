@@ -4,8 +4,18 @@ local frame = {
     SetScript = function(_, _, fn) handler = fn end,
 }
 function CreateFrame() return frame end
+
+-- Client detection from the interface number.
+local function client(interface)
+    function GetBuildInfo() return "", "", "", interface end
+    local ns = {}
+    assert(loadfile("Client.lua"))("BuddyRotation", ns)
+    return ns.client
+end
+assert(client(16001) == "Forever" and client(120105) == "Retail" and client(11507) == nil)
+
 local starts = 0
-local buddy = {InitializeRotation = function() starts = starts + 1 end}
+local buddy = {client = "Forever", InitializeRotation = function() starts = starts + 1 end}
 local function login(legacy, embedded)
     ForeverbuddyCharDB = legacy
     SlashCmdList = {BUDDYROTATION = embedded}
@@ -24,3 +34,87 @@ assert(starts == 1 and #buddy.char.rotations == 2 and buddy.char.rotationSerial 
 table.remove(buddy.char.rotations, 1)
 login({rotations = {{key = "BuddyRot4"}}})
 assert(starts == 2 and #buddy.char.rotations == 1 and buddy.char.rotations[1].key == "BuddyRot5")
+
+-- Saved 0.1.x sequences stay untouched; Retail ignores ForeverBuddy data.
+buddy.client = "Retail"
+BuddyRotationCharDB = {rotations = {{key = "BuddyRot1"}, {key = "NRFRot2"}}, rotationSerial = 2}
+login({rotations = {{key = "BuddyRot9"}}})
+assert(#buddy.char.rotations == 2)
+
+-- NoRushFlow sequences are copied once, deletions stay deleted and its data is not changed.
+BuddyRotationCharDB = {rotations = {{key = "BuddyRot1", preset = "damage"}}, rotationSerial = 1}
+local source = {
+    rotations = {{key = "NRFRot3", preset = "damage", steps = {{name = "A"}}},
+        {key = "NRFRot4", preset = "heal", presetSig = "x", steps = {}}},
+    rotationSerial = 4, rotationPresetsOff = true,
+}
+NoRushFlowCharDB = {Retail = {buddy = source}}
+login(nil)
+local rotations = buddy.char.rotations
+assert(#rotations == 3 and not rotations[2].preset and rotations[3].preset == "heal")
+assert(buddy.char.rotationSerial == 4 and buddy.char.rotationPresetsOff)
+assert(source.rotations[1].preset == "damage" and rotations[2].steps ~= source.rotations[1].steps)
+table.remove(rotations, 2)
+buddy.char.rotationPresetsOff = nil
+login(nil)
+assert(#buddy.char.rotations == 2 and not buddy.char.rotationPresetsOff)
+NoRushFlowCharDB = nil
+
+-- Retail: even if NoRushFlow's login handler runs first, it finds the slot taken.
+do
+    local before = starts
+    SlashCmdList, BuddyRotationCharDB = {}, nil
+    assert(loadfile("Initialize.lua"))("BuddyRotation", buddy)
+    handler(frame, "ADDON_LOADED", "BuddyRotation")
+    assert(SlashCmdList.BUDDYROTATION)
+    handler(frame, "PLAYER_LOGIN")
+    assert(starts == before + 1 and not SlashCmdList.BUDDYROTATION)
+end
+
+-- A default already handed over by NoRushFlow does not take over the slot.
+BuddyRotationCharDB = {rotations = {{key = "BuddyRot1", preset = "damage"},
+    {key = "NRFRot3", preset = "damage", presetSig = "x"}}}
+login(nil)
+assert(buddy.char.rotations[1].preset == "damage")
+assert(not buddy.char.rotations[2].preset and not buddy.char.rotations[2].presetSig)
+
+-- Both clients load every TOC file; the rotation starts under BuddyRotation names only.
+local function files()
+    local list = {}
+    for line in io.lines("BuddyRotation.toc") do
+        if line ~= "" and line:sub(1, 1) ~= "#" then list[#list + 1] = line end
+    end
+    return list
+end
+for _, interface in ipairs({16001, 120105}) do
+    function GetBuildInfo() return "", "", "", interface end
+    local now, displayed = 0, 0
+    local onError = function() displayed = displayed + 1 end
+    UIErrorsFrame = {
+        IsForbidden = function() return false end,
+        IsProtected = function() return false end,
+        GetScript = function() return onError end,
+        SetScript = function(_, _, callback) onError = callback end,
+    }
+    function frame:RegisterUnitEvent() end
+    function GetLocale() return "deDE" end
+    function GetTime() return now end
+    function InCombatLockdown() return false end
+    SlashCmdList, BuddyRotationCharDB, ForeverbuddyCharDB = {}, nil, nil
+    local ns = {}
+    for _, file in ipairs(files()) do
+        if file ~= "Initialize.lua" then assert(loadfile(file))("BuddyRotation", ns) end
+    end
+    assert(ns.Style and ns.AuroraMenu(ns.Style) and ns.RotationPresets[ns.client])
+    ns.char, ns.StartRotationPresets = {}, nil
+    ns.InitializeRotation()
+    assert(SLASH_BUDDYROTATION1 == "/buddyrotation" and SlashCmdList.BUDDYROTATION)
+    assert(not SlashCmdList.NRFROTATION and not SLASH_NRFROTATION1)
+    SlashCmdList.BUDDYROTATIONQUIET()
+    onError(UIErrorsFrame, "UI_ERROR_MESSAGE", 1, "Nicht genug Energie")
+    onError(UIErrorsFrame, "UI_INFO_MESSAGE", 2, "Info")
+    now = .3
+    onError(UIErrorsFrame, "UI_ERROR_MESSAGE", 1, "Nicht genug Energie")
+    assert(displayed == 2)
+end
+print("startup ok")

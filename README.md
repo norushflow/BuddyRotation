@@ -1,21 +1,30 @@
 # BuddyRotation
 
-Build your own one-button spell sequences for **World of Warcraft Forever**. Choose spells from your character’s spellbook, arrange them in order, and put the resulting character macro on your action bar. Each press advances the sequence. You choose what to cast.
+One-button spell sequences for **World of Warcraft** Retail and Forever. Start with the default sequence for your specialization or build your own from your spellbook. Drag the character macro onto your action bar. Each press advances the sequence.
 
-![The BuddyRotation editor with Moonfire, Wrath and a repeat count](branding/sequence-editor.jpg)
+![The sequence editor with a searchable spell list and ordered steps](branding/rotation-editor.jpg)
+
+## Features
+
+- Default sequences for all 40 Retail specializations and 27 Forever talent trees, including cooldown steps and healing sequences for healers.
+- Retail: the Single-Button Assistant is its own step in the damage sequence when available.
+- Default sequences grow as you learn spells and follow talent changes. They stop changing once you edit them.
+- Your own sequences: search spells, set order and repeat counts, cast once per target, use mouseover per spell, restart off, after combat or on target change.
+- The action bar shows the next spell. Missing character macros are restored.
+- English and German. Sequences are saved per character.
 
 ## Your first sequence
 
-1. Open your spellbook and click **BuddyRotation**, or type `/buddyrotation`.
-2. Create a sequence, give it a name and select your spells. Adjust their order and repeat counts. Mark an opener to use once per target if needed.
-3. Save the sequence and drag its macro onto your action bar. Press your key for each cast.
+1. Open your spellbook and click **Rotation**, or type `/buddyrotation` outside combat.
+2. Pick the default sequence or click **+ New sequence**.
+3. Save it and drag its macro onto your action bar. Press your key for each cast.
 
-Sequences are saved per character. The editor supports English and German. Open it outside combat.
+![The sequence list next to the spellbook](branding/rotation-list.jpg)
 
-**Already using ForeverBuddy?** The same editor is included. Installing BuddyRotation on its own is enough if the sequence editor is the only feature you want.
+`/buddyrotation vorlage check` lists template spells your character does not know, `vorlage reset` restores the defaults (including edited ones) and `vorlage aus` stops adding them. Default sequences are starting points, not verified optimal priorities.
 
-![BuddyRotation alongside a hunter’s spellbook](branding/spellbook.jpg)
+**Using NoRushFlow?** It includes the same editor. If both are enabled, BuddyRotation runs the rotation and copies the sequences saved by NoRushFlow.
 
-[Watch the hunter gameplay test on Twitch](https://www.twitch.tv/videos/2940034482)
+The screenshots show the editor as included in NoRushFlow, which only differs in its window title.
 
 [CurseForge](https://www.curseforge.com/wow/addons/buddyrotation) · [Wago](https://addons.wago.io/addons/buddyrotation)

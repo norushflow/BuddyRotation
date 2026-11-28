@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
+# Builds one installation ZIP for Retail and Forever.
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
-[[ $# == 2 && $1 == --output-dir ]]
+if [[ $# != 2 || $1 != --output-dir ]]; then
+    echo 'Aufruf: ./tools/release.sh --output-dir VERZEICHNIS' >&2
+    exit 2
+fi
 out=$(realpath -m -- "$2")
 ./tools/check.sh
 version=$(awk '/^## Version:/ {print $3}' BuddyRotation.toc)
@@ -14,8 +18,9 @@ fi
 mkdir -p -- "$out"
 stage=$(mktemp -d -- "$out/.buddyrotation.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-mapfile -t files < <(grep -v '^#' BuddyRotation.toc)
-mkdir "$stage/BuddyRotation"
+mapfile -t files < <(grep -v -e '^#' -e '^$' BuddyRotation.toc)
+mkdir -p -- "$stage/BuddyRotation/Media"
 cp -- BuddyRotation.toc "${files[@]}" "$stage/BuddyRotation/"
+cp -- Media/Icon.tga "$stage/BuddyRotation/Media/"
 (cd "$stage" && zip -qr package.zip BuddyRotation && unzip -tq package.zip)
-ln -- "$stage/package.zip" "$out/BuddyRotation-$version-forever.zip"
+ln -- "$stage/package.zip" "$out/BuddyRotation-$version.zip"

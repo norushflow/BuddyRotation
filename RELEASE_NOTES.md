@@ -1,5 +1,12 @@
-# v0.1.2
+# v0.2.0
 
-- Add optional mouseover targeting per spell for healing and damage.
-- Show the next spell on the default action bar.
-- Reset combat sequences when combat ends and advance on the next press if the opener is out of range.
+- Added World of Warcraft Retail support. One download now covers Retail 12.1.5 and Forever 1.60.1.
+- Added default sequences for all 40 Retail specializations and 27 Forever talent trees, with cooldown steps and healing sequences for healers. They grow as you learn spells and stop changing once you edit them.
+- Added the Single-Button Assistant as its own step in Retail damage sequences when available.
+- Rebuilt the rotation window with a searchable spell list, scrollable steps and repeat, order and mouseover controls.
+- Missing character macros are restored for saved sequences.
+- Added an addon icon and an addon compartment entry.
+- Alongside NoRushFlow, BuddyRotation takes priority and copies its saved sequences.
+- Existing BuddyRotation sequences and action bar macros are kept.
+
+Default sequences are starting points, not verified optimal priorities.

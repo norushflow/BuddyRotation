@@ -49,25 +49,33 @@ jobs:
           [[ $GH_REPO == norushflow/BuddyRotation ]] || fail "Unexpected repository."
           version=$(awk '/^## Version:/ {print $3; exit}' BuddyRotation.toc | tr -d '\r')
           project=$(awk '/^## X-Curse-Project-ID:/ {print $3; exit}' BuddyRotation.toc | tr -d '\r')
-          interface=$(awk '/^## Interface:/ {print $3; exit}' BuddyRotation.toc | tr -d '\r')
-          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $project == 1830707 && $interface =~ ^16[0-9]{3}$ ]] || fail "Invalid TOC metadata."
-          archive="$RUNNER_TEMP/buddyrotation-dist/BuddyRotation-$version-forever.zip"
+          interfaces=$(awk '/^## Interface:/ {sub(/^[^:]*:/, ""); print; exit}' BuddyRotation.toc | tr -d '[:space:]')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $project == 1830707 && $interfaces =~ ^[0-9]{6},16[0-9]{3}$ ]] || fail "Invalid TOC metadata."
+          archive="$RUNNER_TEMP/buddyrotation-dist/BuddyRotation-$version.zip"
           unzip -tq "$archive"
           cmp BuddyRotation.toc <(unzip -p "$archive" BuddyRotation/BuddyRotation.toc)
-          game_version="$((10#${interface:0:1})).$((10#${interface:1:2})).$((10#${interface:3:2}))"
+          game_versions=()
+          IFS=, read -ra interface_list <<< "$interfaces"
+          for interface in "${interface_list[@]}"; do
+            major=${interface:0:${#interface}-4}
+            game_versions+=("$((10#$major)).$((10#${interface: -4:2})).$((10#${interface: -2}))")
+          done
           if [[ $DRY_RUN == true ]]; then
-            echo "Tests and ZIP validation passed: BuddyRotation $version ($game_version). No upload." >> "$GITHUB_STEP_SUMMARY"
+            echo "Tests and ZIP validation passed: BuddyRotation $version (${game_versions[*]}). No upload." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           [[ $CONFIRM_VERSION == "$version" ]] || fail "Confirm this version is absent on CurseForge first."
           [[ -n $CF_API_TOKEN ]] || fail "Configure the CF_API_TOKEN repository secret."
           [[ $(gh api "repos/$GH_REPO/commits/main" --jq .sha) == "$GITHUB_SHA" ]] || fail "main has changed; start a fresh run."
           versions=$(curl --fail --silent --show-error --max-time 30 -H "X-Api-Token: $CF_API_TOKEN" https://wow.curseforge.com/api/game/versions)
-          game_id=$(jq -er --arg v "$game_version" '[.[] | select(.name == $v) | .id] | unique | select(length == 1) | .[0]' <<< "$versions") || fail "No unique CurseForge game version found."
+          game_ids=()
+          for game_version in "${game_versions[@]}"; do
+            game_ids+=("$(jq -er --arg v "$game_version" '[.[] | select(.name == $v) | .id] | unique | select(length == 1) | .[0]' <<< "$versions")") || fail "No unique CurseForge game version found for $game_version."
+          done
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           changelog=$(cat RELEASE_NOTES.md)
-          jq -n --arg version "$version" --arg notes "$changelog" --argjson game "$game_id" '{displayName: ("BuddyRotation " + $version), changelog: $notes, changelogType: "markdown", gameVersions: [$game], releaseType: "release"}' > "$work/metadata.json"
+          jq -n --arg version "$version" --arg notes "$changelog" --argjson games "$(printf '%s\n' "${game_ids[@]}" | jq -s .)" '{displayName: ("BuddyRotation " + $version), changelog: $notes, changelogType: "markdown", gameVersions: $games, releaseType: "release"}' > "$work/metadata.json"
           context="curseforge-release/v$version"
           # Use the current commit status and require manual absence confirmation on every upload.
           record=$(gh api --paginate "repos/$GH_REPO/commits/$GITHUB_SHA/statuses?per_page=100" --jq ".[] | select(.context == \"$context\") | .state")

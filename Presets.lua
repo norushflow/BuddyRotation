@@ -1,0 +1,499 @@
+-- Generated from NoRushFlow/Shared/Modules/NRFRotationPresets.lua by tools/sync.py. Edit the original.
+local _, Buddy = ...
+
+-- Leveling defaults: a short cycle plus an optional opener or cooldown steps.
+-- Each press advances through the cycle. Repeating a core spell gives it more attempts.
+-- Entries are spell IDs (Forever: first rank), or ordered alternatives with optional x repeats.
+-- Only learned spells get compiled. Each class has a starter cycle before specializing.
+local Presets = {
+Retail = {
+    WARRIOR = {
+        start = {cycle = {1464, 23922}},
+        [71] = {cd = {107574, {262161, 167105}}, cycle = {12294, 7384, 1464}},
+        [72] = {cd = {1719}, cycle = {23881, 85288, 184367}},
+        [73] = {cycle = {23922, 6343, 6572}, cd = {2565}},
+    },
+    PALADIN = {
+        heal = 65,
+        start = {cycle = {{1279187, 35395}, 20271}},
+        [65] = {cd = {375576}, cycle = {20473, {275773, 20271}, {1279187, 35395}},
+            heal = {cd = {{31884, 231895}}, cycle = {20473, {156322, 85673}, 19750}}},
+        [66] = {
+            -- The hammer is the repeatable Holy Power generator. Fall back to the starter strike.
+            cycle = {{275779, 20271}, {204019, 53595, 1279187, 35395, x = 2}, 31935, 375576, 26573},
+            cd = {53600},
+        },
+        [70] = {
+            attack = "melee",
+            -- Each cooldown and the assistant get their own press. Wings may be passive.
+            cycle = {184575, {31884, 231895, bookOnly = true}, 343527, 20271, 255937,
+                {383328, 85256}, 375576, {407480, 184575, 1279187, 35395}, {383328, 85256}},
+        },
+    },
+    HUNTER = {
+        start = {cycle = {56641, 185358}},
+        [253] = {cycle = {34026, 217200, 34026, {193455, 185358}}, cd = {19574}},
+        [254] = {cd = {288613}, cycle = {19434, {466930, 185358}, 257044}},
+        [255] = {cd = {1250646}, cycle = {259489, 259495, {1261193, bookOnly = true}, {259387, 186270}}},
+    },
+    ROGUE = {
+        start = {cycle = {{1752, x = 2}, 196819}},
+        [259] = {cd = {360194}, once = {703}, cycle = {{1329, x = 2}, 32645, 1943}},
+        [260] = {cd = {13750, 51690}, cycle = {{193315, 1752, x = 2}, 185763, 2098}},
+        [261] = {cd = {185313, 280719}, cycle = {{200758, 53, x = 2}, 196819, 185438}},
+    },
+    PRIEST = {
+        heal = 256,
+        start = {cycle = {585, 589}},
+        [256] = {cd = {10060}, cycle = {47540, {450405, 585}}, heal = {cd = {10060}, cycle = {17, 47540, 2061}}},
+        [257] = {cd = {88625}, mouseover = true, cycle = {14914, {585, x = 2}},
+            heal = {cd = {64843}, cycle = {2050, 33076, 2061}}},
+        [258] = {cd = {228260, 263165}, once = {34914, 589}, cycle = {8092, 335467, {15407, 585}}},
+    },
+    DEATHKNIGHT = {
+        start = {cycle = {316239, 49998, 47541}},
+        [250] = {cd = {49028}, cycle = {195182, 206930, 49998}},
+        [251] = {cd = {51271, 279302}, cycle = {49020, 49143, 49184}},
+        [252] = {cd = {42650}, once = {77575}, cycle = {55090, 47541, 85948}},
+    },
+    SHAMAN = {
+        heal = 264,
+        start = {cycle = {{188196, 403}, 188389}},
+        [262] = {cd = {{191634, 383009}}, once = {188389}, cycle = {51505, {117014, 8042}, {188196, 403}}},
+        [263] = {cd = {{384352, 466772, 114051}}, cycle = {17364, 60103, {187874, 188196}}},
+        [264] = {cd = {444995}, once = {188389}, cycle = {51505, {188196, 403}},
+            heal = {cd = {108280}, cycle = {61295, {77472, 8004}, 1064}}},
+    },
+    MAGE = {
+        start = {cycle = {{116, 133, 30451}, 2136}},
+        [62] = {cd = {365350, 321507}, cycle = {30451, 5143, 44425}},
+        [63] = {cd = {190319}, cycle = {{431044, 133}, 108853, 11366}},
+        [64] = {cd = {{1247777, 205021}}, cycle = {{431044, 116}, 30455, 44614}},
+    },
+    WARLOCK = {
+        start = {cycle = {686, 172}},
+        [265] = {cd = {205180}, once = {980, {445465, 172}}, cycle = {316099, {198590, 686}, 48181}},
+        [266] = {cd = {265187}, cycle = {686, 105174, 264178}},
+        [267] = {cd = {1122}, once = {{445465, 348}}, cycle = {17962, 29722, 116858}},
+    },
+    MONK = {
+        heal = 270,
+        start = {cycle = {100780, 100784}},
+        [268] = {cd = {132578}, cycle = {121253, 100784, 115181}},
+        [269] = {cd = {{1249625, 123904}, 443028}, cycle = {100780, {1250566, 107428}, 113656, 100784}},
+        [270] = {cycle = {100780, 100784, 107428}, heal = {cd = {116680, 443028}, cycle = {115151, 116670, 124682}}},
+    },
+    DRUID = {
+        heal = 105,
+        start = {once = {8921}, cycle = {{190984, 5176}}},
+        [102] = {cd = {{102560, 194223}, {274281, 202770}}, once = {8921, 93402},
+            cycle = {{190984, 5176}, 194153, 78674}},
+        [103] = {cd = {5217, {102543, 106951}}, once = {1822}, cycle = {{5221, x = 2}, 1079, 22568}},
+        [104] = {cycle = {33917, 77758, 6807}, cd = {192081}},
+        [105] = {once = {8921}, cycle = {{190984, 5176}},
+            heal = {cd = {{391528, 740}}, cycle = {33763, 774, 18562, 8936, {48438, bookOnly = true}}}},
+    },
+    DEMONHUNTER = {
+        start = {cycle = {162243, 162794}},
+        [577] = {cd = {191427, 370965}, cycle = {188499, {232893, 162243}, {258860, bookOnly = true}, 162794}},
+        [581] = {cd = {212084}, cycle = {{263642, 203782}, 228477, 258920}},
+        [1480] = {cd = {471306}, cycle = {{473662, 1226019, 1226033}, 473728, 1221167}},
+    },
+    EVOKER = {
+        heal = 1468,
+        start = {cycle = {361469, 356995}},
+        [1467] = {cd = {375087}, cycle = {356995, 361469, 362969}},
+        [1468] = {cycle = {361469, 356995}, heal = {cd = {363534}, cycle = {366155, 364343, 361469}}},
+        [1473] = {cycle = {395160, 361469, 409311}, cd = {395152, 404977}},
+    },
+},
+Forever = {
+    WARRIOR = {
+        start = {cycle = {78, 772}},
+        {cd = {2687}, cycle = {21551, 7384, 78}},
+        {cd = {12292}, cycle = {23892, 1680, 78}},
+        {cycle = {23922, 6572, 7405}, cd = {2565}},
+    },
+    PALADIN = {
+        attack = "melee",
+        heal = 1,
+        start = {once = {{21084, 20287}}, cycle = {20271, 679}},
+        {once = {{21084, 20287}}, cycle = {20271, 679},
+            heal = {cd = {20216}, cycle = {20473, 19750, 635}}},
+        {once = {{1311649, 21084, 20287}}, cycle = {679, 26573}, cd = {20925}},
+        {once = {{20375, 21084, 20287}}, cycle = {20271, 679, 24275}},
+    },
+    HUNTER = {
+        attack = "ranged",
+        start = {once = {1978}, cycle = {{3044, 2973}}},
+        {once = {1978}, cycle = {1293241, 19434, 3044}, cd = {19574}},
+        {cd = {3045}, once = {1978}, cycle = {1310687, 19434, 3044}},
+        {cd = {3045}, once = {1978}, cycle = {3044, 2973, 2643}},
+    },
+    ROGUE = {
+        start = {cycle = {{1752, x = 2}, 2098}},
+        {cd = {14177}, cycle = {{399956, 1752, x = 2}, 2098}},
+        {cd = {13750}, cycle = {{1752, x = 2}, 5171, 2098}},
+        {cycle = {{1752, x = 2}, {1316709, bookOnly = true}, 2098}},
+    },
+    PRIEST = {
+        heal = 1,
+        start = {once = {589}, cycle = {585, 8092}},
+        {once = {589}, cycle = {1240720, 585}, heal = {cd = {10060}, cycle = {17, {2061, 2052}, 139}}},
+        {cycle = {14914, 585}, heal = {cd = {401859}, cycle = {139, {2060, 2054, 2052}, 2061}}},
+        {once = {589, 2944}, cycle = {8092, {15407, 17311, 585}}},
+    },
+    SHAMAN = {
+        heal = 3,
+        start = {cycle = {403, 8042}},
+        {cd = {16166}, once = {8050}, cycle = {1238299, 403, 8042}},
+        {once = {8050}, cycle = {17364, 8042, 403}},
+        {once = {8050}, cycle = {403, 8042}, heal = {cd = {16188}, cycle = {{8004, 331}, 1064}}},
+    },
+    MAGE = {
+        start = {cycle = {133, 2136}},
+        {cd = {12042}, cycle = {{1239696, 133}, 5143}},
+        {cd = {11129}, cycle = {133, 2136, 11366}},
+        {cycle = {116, 400640, 2136}},
+    },
+    WARLOCK = {
+        start = {once = {348, 172}, cycle = {686}},
+        {cd = {18288}, once = {172, 980}, cycle = {686, 18879}},
+        {once = {172, 980}, cycle = {686}},
+        {once = {348}, cycle = {1293818, {1293812, 686}}},
+    },
+    DRUID = {
+        heal = 3,
+        start = {once = {8921}, cycle = {5176}},
+        {once = {8921, 5570}, cycle = {5176, {2912, x = 2}}},
+        {cd = {5217}, once = {1822}, cycle = {{1082, 3029, x = 3}, 1079, 22568}},
+        {once = {8921}, cycle = {5176}, heal = {cd = {17116, 408120}, cycle = {774, {8936, 5185}, 18562}}},
+    },
+},
+}
+Buddy.RotationPresets = Presets
+
+local de = GetLocale() == "deDE"
+local function tr(german, english) return de and german or english end
+local function call(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, a, b, c, d, e, f, g, h = pcall(fn, ...)
+    if ok then return a, b, c, d, e, f, g, h end
+end
+
+local function spellName(id)
+    if C_Spell and C_Spell.GetSpellInfo then
+        local info = call(C_Spell.GetSpellInfo, id)
+        if type(info) == "table" and type(info.name) == "string" then return info.name, info.iconID end
+    end
+    local name, _, icon = call(GetSpellInfo, id)
+    if type(name) == "string" then return name, icon end
+end
+
+-- Match an active spellbook slot first, including slots replaced by talents.
+local known, knownByID = {}, {}
+local function knownSpell(id, activeOnly)
+    local slot = knownByID[id]
+    if slot == nil and C_Spell then
+        local override = call(C_Spell.GetOverrideSpell, id, 0, true)
+        if type(override) == "number" and override ~= id then slot = knownByID[override] end
+    end
+    if slot == false then return end
+    local name, icon = spellName(id)
+    if slot then
+        -- Cast via the base spell so WoW follows replacement procs inside combat.
+        return slot.name, slot.icon or icon, name ~= slot.name and name or nil
+    end
+    if not name then return end
+    local book = known[name]
+    if book then return name, book ~= true and book or icon end
+    if activeOnly then return end
+    if call(IsPlayerSpell, id) or call(IsSpellKnownOrOverridesKnown, id)
+        or (C_SpellBook and call(C_SpellBook.IsSpellKnown, id)) then
+        return name, icon
+    end
+end
+
+local function firstKnown(entry, activeOnly)
+    local alternatives = type(entry) == "table" and entry or {entry}
+    local needsSpellbook = activeOnly or alternatives.bookOnly
+    for _, id in ipairs(alternatives) do
+        local name, icon, castName = knownSpell(id, needsSpellbook)
+        if name then
+            return id, name, icon, castName
+        end
+    end
+end
+
+-- Returns the template for the current character, a readable label and the heal template.
+local function currentTemplate()
+    local classes = Presets[Buddy.client]
+    local _, class = UnitClass("player")
+    local data = classes and class and classes[class]
+    if not data then return end
+    local key, label
+    if Buddy.client == "Retail" then
+        local index = call(GetSpecialization)
+        if type(index) == "number" then
+            local id, name = call(GetSpecializationInfo, index)
+            label = name
+            if type(id) == "number" and data[id] then
+                key = id
+            end
+        end
+    else
+        -- Forever: a chosen primary tree wins, otherwise the tree with the most talent points.
+        local function tabName(tree)
+            local r = {call(GetTalentTabInfo, tree)}
+            return type(r[1]) == "string" and r[1] or r[2], type(r[1]) == "string" and r[3] or r[5]
+        end
+        local chosen = C_SpecializationInfo and call(C_SpecializationInfo.GetSpecialization)
+        if type(chosen) ~= "number" then chosen = call(GetPrimaryTalentTree) end
+        if type(chosen) == "number" and data[chosen] then
+            key, label = chosen, tabName(chosen)
+        else
+            local best = 0
+            for tree = 1, 3 do
+                local name, points = tabName(tree)
+                if type(points) == "number" and points > best then best, key, label = points, tree, name end
+            end
+        end
+    end
+    local template = key and data[key]
+    if not template then
+        template = data.start
+        label = UnitClass("player")
+    end
+    -- Classes with healing spells also have a small Mouseover sequence while levelling.
+    local heal = template.heal or (data.heal and data[data.heal].heal)
+    return template, type(label) == "string" and label or tr("Standard", "Default"), heal, data
+end
+
+local function buildSteps(template, mouseover, attack)
+    local steps = {}
+    local function add(entry, once, activeOnly)
+        local _, name, icon, castName = firstKnown(entry, activeOnly)
+        if name then
+            local x = type(entry) == "table" and entry.x or 1
+            steps[#steps + 1] = {
+                name = name, icon = icon, castName = castName,
+                repeats = not once and x > 1 and x or nil,
+                oncePerTarget = once or nil, mouseover = mouseover or nil,
+            }
+            return true
+        end
+    end
+    for _, entry in ipairs(template.once or {}) do add(entry, true) end
+    local hasCycle
+    for _, entry in ipairs(template.cycle) do
+        if add(entry, false) and not hasCycle then
+            hasCycle = true
+            -- Open with a core action, then give each learned cooldown its own press.
+            for _, cooldown in ipairs(template.cd or {}) do add(cooldown, false, true) end
+        end
+    end
+    if #steps > 0 and (attack or not steps[#steps].oncePerTarget) then return steps end
+end
+
+local function signature(want)
+    local parts = {want.label}
+    for _, s in ipairs(want.steps) do
+        parts[#parts + 1] = s.name .. ":" .. (s.repeats or 1) .. (s.oncePerTarget and "o" or "")
+            .. (s.mouseover and "m" or "") .. (s.assistant and ":assistant:" .. s.assistant or "")
+            .. (s.castName and ":cast:" .. s.castName or "")
+    end
+    if want.attack then parts[#parts + 1] = want.attack end
+    return table.concat(parts, "|")
+end
+
+local function scanSpellbook()
+    known = {}
+    local spells, byID = Buddy.GetRotationSpells()
+    knownByID = byID or {}
+    local assistant
+    for _, spell in ipairs(spells) do
+        if spell.assistant then
+            assistant = spell
+        else
+            known[spell.name] = spell.icon or true
+        end
+    end
+    return Buddy.client == "Retail" and assistant or nil
+end
+
+-- Builds the damage and optional mouseover heal sequence for the current specialization.
+local function wanted()
+    local assistant = scanSpellbook()
+    local template, label, heal, data = currentTemplate()
+    if not template then return {} end
+    local result = {}
+    local attack = template.attack or data.attack
+    local steps = buildSteps(template, template.mouseover, attack)
+    if not steps and template ~= data.start then
+        steps = buildSteps(data.start, template.mouseover, attack)
+    end
+    if steps then
+        if assistant then
+            steps[#steps + 1] = {name = assistant.name, icon = assistant.icon, assistant = assistant.assistant,
+                mouseover = template.mouseover}
+        end
+        result.damage = {label = label, steps = steps, resetMode = "combat", attack = attack}
+    end
+    if heal then
+        steps = buildSteps(heal, true)
+        if steps then
+            -- Move to the next heal on the next press even if the current one is on cooldown.
+            result.heal = {label = label .. tr(" – Heilung", " – Healing"), steps = steps, resetMode = "combat"}
+        end
+    end
+    return result
+end
+
+-- /buddyrotation vorlage check: lists the template spells this character cannot use yet.
+local function report()
+    scanSpellbook()
+    local template, label, heal = currentTemplate()
+    if not template then return print("BuddyRotation: " .. tr("Keine Vorlage für diese Klasse.", "No template for this class.")) end
+    local missing = {}
+    for _, t in ipairs({template, heal or {}}) do
+        for index, list in ipairs({t.once or {}, t.cycle, t.cd or {}}) do
+            for _, entry in ipairs(list) do
+                if not firstKnown(entry, index == 3) then
+                    local ids = type(entry) == "table" and entry or {entry}
+                    local name = spellName(ids[1])
+                    missing[#missing + 1] = (name or "?") .. "(" .. table.concat(ids, "/") .. ")"
+                end
+            end
+        end
+    end
+    print(("BuddyRotation %s: %s"):format(label, #missing == 0 and tr("alle Zauber bekannt.", "all spells known.")
+        or tr("nicht bekannt: ", "not known: ") .. table.concat(missing, ", ")))
+end
+
+local api, pending
+local failed = {} -- one macro warning per sequence and session
+local function nextKey()
+    local serial = Buddy.char.rotationSerial or 0
+    local Bars = Buddy.Bars
+    repeat
+        serial = serial + 1
+        local _, scope = Bars.MacroLookup("BuddyRot" .. serial)
+        if scope == "api" or not scope then return end
+    until scope == "missing"
+    Buddy.char.rotationSerial = serial
+    return "BuddyRot" .. serial
+end
+
+-- Keeps the bundled sequences available: a deleted default comes back as a fresh copy, a
+-- default edited in the window keeps its slot but no longer follows the template, and a
+-- deleted character macro is recreated for every saved sequence.
+-- /buddyrotation vorlage aus switches the automatic defaults off for this character.
+local function refresh()
+    if not api or not Buddy.char or InCombatLockdown() then pending = true return end
+    pending = false
+    local records, Bars = api.records(), Buddy.Bars
+    local linked = {}
+    for _, record in ipairs(records) do
+        if record.preset then linked[record.preset] = record end
+    end
+    local created, updated, restored, wants = 0, 0, 0, wanted()
+    for _, slot in ipairs({"damage", "heal"}) do
+        local want = wants[slot]
+        local record = linked[slot]
+        if want then
+            local sig = signature(want)
+            if record and not record.presetCustom and (record.presetSig ~= sig or record.resetMode ~= want.resetMode) then
+                record.label, record.steps, record.resetMode = want.label, want.steps, want.resetMode
+                record.fallback, record.priority, record.combatPriority = nil, nil, nil
+                record.attack = want.attack
+                record.presetSig = sig
+                local problem = api.sync(record)
+                if problem then print("BuddyRotation (" .. record.label .. "): " .. problem) end
+                updated = updated + 1
+            elseif not record and not Buddy.char.rotationPresetsOff then
+                local key = nextKey()
+                if key then
+                    record = {label = want.label, steps = want.steps, key = key, resetMode = want.resetMode,
+                        preset = slot, presetSig = sig, attack = want.attack}
+                    records[#records + 1] = record
+                    local problem = api.sync(record)
+                    if problem then
+                        table.remove(records)
+                        print("BuddyRotation (" .. want.label .. "): " .. problem)
+                    else
+                        created = created + 1
+                    end
+                end
+            end
+        end
+    end
+    for _, record in ipairs(records) do
+        local _, scope = Bars.MacroLookup(record.key)
+        if scope == "missing" and #record.steps > 0 and not failed[record.key] then
+            local problem = api.sync(record)
+            if problem then
+                failed[record.key] = true
+                print("BuddyRotation (" .. record.label .. "): " .. problem)
+            else
+                restored = restored + 1
+            end
+        end
+    end
+    return created, updated, restored
+end
+
+local function schedule()
+    if not C_Timer then return refresh() end
+    if pending == "timer" then return end
+    pending = "timer"
+    C_Timer.After(2, function() if pending == "timer" then refresh() end end)
+end
+
+-- Called by Buddy.InitializeRotation with the module's record access and macro sync.
+function Buddy.StartRotationPresets(access)
+    if api then return end
+    api = access
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({
+        "SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE",
+        "ACTIVE_COMBAT_CONFIG_CHANGED", "TRAIT_CONFIG_UPDATED",
+        "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_ENABLED", "UPDATE_MACROS",
+    }) do
+        pcall(events.RegisterEvent, events, event)
+    end
+    events:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_ENABLED" then
+            if pending == true then schedule() end
+        else
+            schedule()
+        end
+    end)
+    schedule()
+end
+
+-- /buddyrotation vorlage [aus|reset|check]: defaults on (and created), off, reset to the template,
+-- or list the template spells this character does not know.
+function Buddy.ImportRotationPresets(option)
+    if not api or not Buddy.char then return end
+    if InCombatLockdown() then
+        print(tr("BuddyRotation: Vorlagen nach dem Kampf erneut versuchen.", "BuddyRotation: Try again after combat."))
+        return
+    end
+    if option == "check" or option == "prüfen" then return report() end
+    if option == "aus" or option == "off" then
+        Buddy.char.rotationPresetsOff = true
+        print(tr("BuddyRotation: Standardfolgen werden nicht mehr automatisch angelegt.",
+            "BuddyRotation: Default sequences are no longer added automatically."))
+        return
+    end
+    Buddy.char.rotationPresetsOff = nil
+    failed = {}
+    if option == "reset" then
+        for _, record in ipairs(api.records()) do
+            if record.preset then record.presetCustom, record.presetSig = nil, nil end
+        end
+    end
+    local created, updated = refresh()
+    print(("BuddyRotation: %s"):format(tr("Standardfolgen angelegt: ", "Defaults added: ") .. (created or 0)
+        .. tr(", aktualisiert: ", ", updated: ") .. (updated or 0)))
+end
