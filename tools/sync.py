@@ -72,6 +72,7 @@ def aurora(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
     text = swap(text, "function NRF.AuroraMenu", "function Buddy.AuroraMenu", 1)
     text = text.replace("NoRushFlow Aurora \"", "Aurora \"")
+    text = re.sub(r"\bNRF\.(SetAuroraVariant|auroraVariant)", r"Buddy.\1", text)
     return text.replace('"NoRushFlowAuroraButton"', '"BuddyRotationAuroraButton"')
 
 

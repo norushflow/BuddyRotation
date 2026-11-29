@@ -31,6 +31,32 @@ local Palette = {
 }
 local P = Palette
 
+-- Variants rewrite the shared colour tables in place, so styles created later (and the
+-- Color table of an existing style) pick them up. Call before the first window is built.
+local Variants = {aurora = {}, dark = {
+    night = {.012, .020, .024, .98},
+    petrol = {.030, .045, .050, .985},
+    surface = {.060, .090, .095, 1},
+    raised = {.095, .140, .145, 1},
+    sunken = {.022, .034, .038, 1},
+    inset = {.016, .026, .030, .97},
+    insetTop = {.008, .016, .020, .98},
+    rim = {.20, .34, .31, .9},
+    rimSoft = {.20, .34, .31, .45},
+}}
+for key, value in pairs(P) do Variants.aurora[key] = {value[1], value[2], value[3], value[4]} end
+
+function Buddy.SetAuroraVariant(name)
+    name = Variants[name] and name or "aurora"
+    for key, value in pairs(Variants.aurora) do
+        local source = Variants[name][key] or value
+        local target = P[key]
+        target[1], target[2], target[3], target[4] = source[1], source[2], source[3], source[4]
+    end
+    Buddy.auroraVariant = name
+    return name
+end
+
 local function alpha(color, value)
     return {color[1], color[2], color[3], value}
 end
