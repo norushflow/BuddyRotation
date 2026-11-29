@@ -1,3 +1,7 @@
+# v0.2.3
+
+- Synchronized the rotation code with NoRushFlow 1.0.0: preview of upcoming spells in the rotation editor and a more reliable way to open the editor.
+
 # v0.2.2
 
 - Synchronized the rotation code with NoRushFlow 1.0.0.

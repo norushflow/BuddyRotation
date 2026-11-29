@@ -1,7 +1,7 @@
 ## Interface: 120105, 120107, 16001
 ## Title: BuddyRotation
 ## Author: norushflow
-## Version: 0.2.2
+## Version: 0.2.3
 ## X-Curse-Project-ID: 1830707
 ## X-Wago-ID: E6gz4nN1
 ## Notes: Spell sequences and default rotations for WoW Retail and Forever.
