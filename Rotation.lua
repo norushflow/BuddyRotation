@@ -1226,7 +1226,8 @@ local function attachBooks()
 end
 
 function Buddy.InitializeRotation()
-    if SlashCmdList.NRFROTATION then return end
+    local taken=SlashCmdList.NRFROTATION
+    if taken and taken~=Buddy.rotationClaim then return end
     if SlashCmdList.BUDDYROTATION then
         -- An older BuddyRotation claimed the rotation before NoRushFlow could. Two editors would
         -- fight over the same macros, so stay dormant and ask for the update.

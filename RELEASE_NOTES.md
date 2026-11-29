@@ -1,3 +1,8 @@
+# v0.2.2
+
+- Synchronized the rotation code with NoRushFlow 1.0.0.
+- When NoRushFlow is loaded, it always stays the main addon. BuddyRotation remains dormant and no longer competes for the rotation.
+
 # v0.2.1
 
 - Added Aurora and Aurora Dark skins for Retail Blizzard frames, with Zygor and Baganator support, and Barlow Semi Condensed as the UI font.
