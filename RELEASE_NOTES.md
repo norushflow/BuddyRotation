@@ -1,3 +1,11 @@
+# v0.2.4-beta.1
+
+- Extended Forever default rotations; fixed the Retail Mage starter and Affliction spells.
+- New "Extra for your action bar" hints in the rotation editor.
+- The open editor follows level ups and talent changes.
+- The rotation editor lists only upcoming spells of the sequence you are editing.
+- Fixed: the bundled Barlow font was missing from the GitHub download.
+
 # v0.2.3
 
 - Synchronized the rotation code with NoRushFlow 1.0.0: preview of upcoming spells in the rotation editor and a more reliable way to open the editor.
