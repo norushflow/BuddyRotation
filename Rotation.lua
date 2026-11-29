@@ -1283,9 +1283,14 @@ local function place(book)
     end
 end
 
-local function toggle(book)
+local function toggle(book, forceShow)
     if InCombatLockdown() or not Buddy.char then return end
-    if panel and panel:IsShown() then panel:Hide() return end
+    if panel and panel:IsShown() then
+        -- The command and the menu button always open; only the tab button toggles.
+        if forceShow and panel:GetParent()==book then return end
+        panel:Hide()
+        if not forceShow then return end
+    end
     if not panel then build() end
     panel:SetParent(book)
     panel:SetFrameStrata("HIGH")
@@ -1412,12 +1417,15 @@ function Buddy.InitializeRotation()
         if InCombatLockdown() then return end
         local function openVisible()
             for book, tab in pairs(tabs) do
-                if book:IsShown() or tab:IsVisible() then toggle(book) return true end
+                if book:IsShown() or tab:IsVisible() then toggle(book, true) return true end
             end
         end
-        if openVisible() then return end
         local util=PlayerSpellsUtil
+        local anyShown=false
+        for book in pairs(tabs) do if book:IsShown() then anyShown=true end end
+        -- The modern call also switches an open window from the talents tab to the spellbook.
         if util and util.OpenToSpellBookTab then util.OpenToSpellBookTab()
+        elseif anyShown then -- already open
         elseif util and util.ToggleSpellBookFrame then util.ToggleSpellBookFrame()
         elseif util and util.ToggleSpellBook then util.ToggleSpellBook()
         elseif ToggleSpellBook then ToggleSpellBook("spell") end
