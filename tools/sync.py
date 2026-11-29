@@ -41,7 +41,8 @@ def rotation(text):
     text = swap(text, '"NoRushFlow · Rotation"', '"BuddyRotation"', 1)
     text = swap(text, "in the NoRushFlow Aurora style", "in the Aurora menu style", 1)
     # New sequences use BuddyRot keys. NRFRot keys keep their NRFSequence buttons for old macros.
-    text = swap(text, 'key = "NRFRot" .. serial', 'key = "BuddyRot" .. serial', 1)
+    text = swap(text, 'key = "NRFRot" .. counter', 'key = "BuddyRot" .. counter', 1)
+    text = swap(text, '"NRFRot" .. data.serial', '"BuddyRot" .. data.serial', 2)
     text = swap(text, '"NRF_DELETE_ROTATION"', '"BUDDYROTATION_DELETE"', 1)
     text = swap(text, '''    SLASH_NRFROTATION1="/nrfrotation"
     SLASH_NRFROTATION2="/buddyrotation"

@@ -373,14 +373,14 @@ end
 local api, pending
 local failed = {} -- one macro warning per sequence and session
 local function nextKey()
-    local serial = Buddy.char.rotationSerial or 0
+    local serial = api.serial()
     local Bars = Buddy.Bars
     repeat
         serial = serial + 1
         local _, scope = Bars.MacroLookup("BuddyRot" .. serial)
         if scope == "api" or not scope then return end
     until scope == "missing"
-    Buddy.char.rotationSerial = serial
+    api.setSerial(serial)
     return "BuddyRot" .. serial
 end
 
@@ -391,6 +391,7 @@ end
 local function refresh()
     if not api or not Buddy.char or InCombatLockdown() then pending = true return end
     pending = false
+    if api.ready and not api.ready() then return end
     local records, Bars = api.records(), Buddy.Bars
     local linked = {}
     for _, record in ipairs(records) do
@@ -447,6 +448,11 @@ local function schedule()
     if pending == "timer" then return end
     pending = "timer"
     C_Timer.After(2, function() if pending == "timer" then refresh() end end)
+end
+
+-- Lets the module trigger a refresh after a specialization switch or finished migration.
+function Buddy.RefreshRotationPresets()
+    if api then schedule() end
 end
 
 -- Called by Buddy.InitializeRotation with the module's record access and macro sync.

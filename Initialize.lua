@@ -40,11 +40,49 @@ local function importNoRushFlow(db)
         local key = record.key
         if key and not known[key] and not db.importedKeys[key] then
             db.rotations[#db.rotations + 1] = copy(record)
+            db.rotationsMigrated = nil
             known[key] = true
         end
         if key then db.importedKeys[key] = true end
     end
     db.rotationSerial = math.max(db.rotationSerial or 0, source.rotationSerial or 0)
+end
+
+-- NoRushFlow now keeps its sequences per class and spec in its account data. Copy those once
+-- per macro key into this add-on's store; NoRushFlow's data is only read.
+local function importNoRushFlowStore(account)
+    local source = NoRushFlowDB
+    source = type(source) == "table" and source[Buddy.client]
+    source = type(source) == "table" and type(source.buddy) == "table" and source.buddy.rotationStore
+    if type(source) ~= "table" or type(account) ~= "table" then return end
+    account.rotationStore = type(account.rotationStore) == "table" and account.rotationStore or {}
+    account.importedKeys = account.importedKeys or {}
+    for class, data in pairs(source) do
+        if type(data) == "table" and type(data.specs) == "table" then
+            local target = account.rotationStore[class]
+            if type(target) ~= "table" then
+                target = {serial = 0, specs = {}}
+                account.rotationStore[class] = target
+            end
+            target.specs = type(target.specs) == "table" and target.specs or {}
+            local used = {}
+            for _, list in pairs(target.specs) do
+                for _, record in ipairs(list) do used[record.key or ""] = true end
+            end
+            for spec, list in pairs(data.specs) do
+                target.specs[spec] = type(target.specs[spec]) == "table" and target.specs[spec] or {}
+                for _, record in ipairs(type(list) == "table" and list or {}) do
+                    local key = record.key
+                    if key and not used[key] and not account.importedKeys[class .. spec .. key] then
+                        target.specs[spec][#target.specs[spec] + 1] = copy(record)
+                        used[key] = true
+                    end
+                    if key then account.importedKeys[class .. spec .. key] = true end
+                end
+            end
+            target.serial = math.max(target.serial or 0, data.serial or 0)
+        end
+    end
 end
 
 local claim
@@ -55,6 +93,8 @@ events:SetScript("OnEvent", function(self, event, name)
         local db = BuddyRotationCharDB or {}
         BuddyRotationCharDB = db
         Buddy.char = db
+        BuddyRotationDB = type(BuddyRotationDB) == "table" and BuddyRotationDB or {}
+        Buddy.db = BuddyRotationDB
         db.rotations = db.rotations or {}
         -- NoRushFlow on Retail only checks this slot, so claim it before any login handler runs.
         -- Forever stays unclaimed: NoRushFlow checks for this addon there, older ForeverBuddy may own it.
@@ -90,6 +130,7 @@ events:SetScript("OnEvent", function(self, event, name)
             end
         elseif Buddy.client then
             importNoRushFlow(Buddy.char)
+            importNoRushFlowStore(Buddy.db)
             -- On Forever, NoRushFlow itself may already have appended its sequences.
             unlinkDuplicateDefaults(Buddy.char.rotations)
             Buddy.InitializeRotation()

@@ -60,6 +60,21 @@ login(nil)
 assert(#buddy.char.rotations == 2 and not buddy.char.rotationPresetsOff)
 NoRushFlowCharDB = nil
 
+-- NoRushFlow's per-class store is copied once per macro key into this add-on's store.
+do
+    BuddyRotationCharDB, BuddyRotationDB = {rotations = {}}, nil
+    NoRushFlowCharDB = nil
+    NoRushFlowDB = {Retail = {buddy = {rotationStore = {MAGE = {serial = 7,
+        specs = {[62] = {{key = "NRFRot7", label = "A", steps = {}}}}}}}}}
+    login(nil)
+    local store = BuddyRotationDB.rotationStore.MAGE
+    assert(#store.specs[62] == 1 and store.serial == 7 and store.specs[62][1] ~= NoRushFlowDB.Retail.buddy.rotationStore.MAGE.specs[62][1])
+    table.remove(store.specs[62], 1)
+    login(nil)
+    assert(#store.specs[62] == 0)
+    NoRushFlowDB, BuddyRotationDB = nil, nil
+end
+
 -- Retail: even if NoRushFlow's login handler runs first, it finds the slot taken.
 do
     local before = starts
@@ -100,6 +115,9 @@ for _, interface in ipairs({16001, 120105}) do
     function GetLocale() return "deDE" end
     function GetTime() return now end
     function InCombatLockdown() return false end
+    function UnitClass() return "Mage", "MAGE" end
+    function GetSpecialization() return 1 end
+    function GetSpecializationInfo() return 62 end
     SlashCmdList, BuddyRotationCharDB, ForeverbuddyCharDB = {}, nil, nil
     local ns = {}
     for _, file in ipairs(files()) do

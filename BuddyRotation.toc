@@ -9,6 +9,7 @@
 ## IconTexture: Interface\AddOns\BuddyRotation\Media\Icon.tga
 ## AddonCompartmentFunc: BuddyRotation_OnAddonCompartmentClick
 ## OptionalDeps: Foreverbuddy
+## SavedVariables: BuddyRotationDB
 ## SavedVariablesPerCharacter: BuddyRotationCharDB
 
 Client.lua
