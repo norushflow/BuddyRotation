@@ -7,6 +7,6 @@ ignore:
   - branding
   - tests
   - tools
-  - AGENTS.md
+  - CLAUDE.md
   - README.md
   - RELEASE_NOTES.md
