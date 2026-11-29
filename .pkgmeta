@@ -4,6 +4,7 @@ manual-changelog:
   markup-type: markdown
 ignore:
   - .github
+  - .gitignore
   - branding
   - tests
   - tools
