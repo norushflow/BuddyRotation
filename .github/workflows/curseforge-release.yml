@@ -50,7 +50,7 @@ jobs:
           version=$(awk '/^## Version:/ {print $3; exit}' BuddyRotation.toc | tr -d '\r')
           project=$(awk '/^## X-Curse-Project-ID:/ {print $3; exit}' BuddyRotation.toc | tr -d '\r')
           interfaces=$(awk '/^## Interface:/ {sub(/^[^:]*:/, ""); print; exit}' BuddyRotation.toc | tr -d '[:space:]')
-          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $project == 1830707 && $interfaces =~ ^[0-9]{6},16[0-9]{3}$ ]] || fail "Invalid TOC metadata."
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $project == 1830707 && $interfaces =~ ^([0-9]{6},)+16[0-9]{3}$ ]] || fail "Invalid TOC metadata."
           archive="$RUNNER_TEMP/buddyrotation-dist/BuddyRotation-$version.zip"
           unzip -tq "$archive"
           cmp BuddyRotation.toc <(unzip -p "$archive" BuddyRotation/BuddyRotation.toc)

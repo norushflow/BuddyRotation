@@ -1,3 +1,10 @@
+# v0.2.1
+
+- Added Aurora and Aurora Dark skins for Retail Blizzard frames, with Zygor and Baganator support, and Barlow Semi Condensed as the UI font.
+- Sequences are stored per class and specialization.
+- Stays dormant when NoRushFlow is loaded, so NoRushFlow handles the sequences.
+- Added the Retail interface 12.1.7 (120107) alongside 12.1.5.
+
 # v0.2.0
 
 - Added World of Warcraft Retail support. One download now covers Retail 12.1.5 and Forever 1.60.1.
