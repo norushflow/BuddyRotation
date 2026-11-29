@@ -85,7 +85,6 @@ local function importNoRushFlowStore(account)
     end
 end
 
-local claim
 events:SetScript("OnEvent", function(self, event, name)
     if event == "ADDON_LOADED" then
         if name ~= addon then return end
@@ -96,12 +95,6 @@ events:SetScript("OnEvent", function(self, event, name)
         BuddyRotationDB = type(BuddyRotationDB) == "table" and BuddyRotationDB or {}
         Buddy.db = BuddyRotationDB
         db.rotations = db.rotations or {}
-        -- NoRushFlow on Retail only checks this slot, so claim it before any login handler runs.
-        -- Forever stays unclaimed: NoRushFlow checks for this addon there, older ForeverBuddy may own it.
-        if Buddy.client == "Retail" and not SlashCmdList.BUDDYROTATION then
-            claim = function() end
-            SlashCmdList.BUDDYROTATION = claim
-        end
         local legacy = Buddy.client == "Forever" and ForeverbuddyCharDB
         if legacy then
             if not db.imported then
@@ -123,8 +116,10 @@ events:SetScript("OnEvent", function(self, event, name)
         end
     elseif event == "PLAYER_LOGIN" then
         self:UnregisterEvent(event)
-        if claim and SlashCmdList.BUDDYROTATION == claim then SlashCmdList.BUDDYROTATION = nil end
-        if SlashCmdList.NRFROTATION or SlashCmdList.BUDDYROTATION then
+        -- NoRushFlow always has priority: with it loaded, this add-on stays dormant.
+        local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+        local nrf = isLoaded and isLoaded("NoRushFlow")
+        if nrf or SlashCmdList.NRFROTATION or SlashCmdList.BUDDYROTATION then
             if Buddy.client == "Forever" and ForeverbuddyCharDB then
                 self:RegisterEvent("PLAYER_LOGOUT")
             end

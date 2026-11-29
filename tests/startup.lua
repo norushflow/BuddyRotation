@@ -75,15 +75,17 @@ do
     NoRushFlowDB, BuddyRotationDB = nil, nil
 end
 
--- Retail: even if NoRushFlow's login handler runs first, it finds the slot taken.
+-- NoRushFlow always has priority: with it loaded this add-on claims nothing and stays dormant.
 do
     local before = starts
     SlashCmdList, BuddyRotationCharDB = {}, nil
+    C_AddOns = {IsAddOnLoaded = function(name) return name == "NoRushFlow" end}
     assert(loadfile("Initialize.lua"))("BuddyRotation", buddy)
     handler(frame, "ADDON_LOADED", "BuddyRotation")
-    assert(SlashCmdList.BUDDYROTATION)
+    assert(not SlashCmdList.BUDDYROTATION)
     handler(frame, "PLAYER_LOGIN")
-    assert(starts == before + 1 and not SlashCmdList.BUDDYROTATION)
+    assert(starts == before and not SlashCmdList.BUDDYROTATION)
+    C_AddOns = nil
 end
 
 -- A default already handed over by NoRushFlow does not take over the slot.
