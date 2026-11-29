@@ -38,6 +38,7 @@ def module(text):
 def rotation(text):
     text = module(unwrap(text, "Both"))
     text = swap(text, "Project.AuroraMenu(Buddy.Style)", "Buddy.AuroraMenu(Buddy.Style)", 1)
+    text = swap(text, "Project.NativeMenu(Buddy.Style)", "Buddy.NativeMenu(Buddy.Style)", 1)
     text = swap(text, '"NoRushFlow · Rotation"', '"BuddyRotation"', 1)
     text = swap(text, "in the NoRushFlow Aurora style", "in the Aurora menu style", 1)
     # New sequences use BuddyRot keys. NRFRot keys keep their NRFSequence buttons for old macros.
@@ -72,6 +73,7 @@ def style(flavor):
 def aurora(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
     text = swap(text, "function NRF.AuroraMenu", "function Buddy.AuroraMenu", 1)
+    text = swap(text, "function NRF.NativeMenu", "function Buddy.NativeMenu", 1)
     text = text.replace("NoRushFlow Aurora \"", "Aurora \"")
     text = re.sub(r"\bNRF\.(SetAuroraVariant|auroraVariant|AuroraColors)", r"Buddy.\1", text)
     return text.replace('"NoRushFlowAuroraButton"', '"BuddyRotationAuroraButton"')
