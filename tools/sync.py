@@ -63,8 +63,8 @@ def style(flavor):
         text = unwrap(text, flavor)
         text = swap(text, "local addonName, ns = ...\n",
                     f'local addonName, ns = ...\nif ns.client ~= "{flavor}" then return end\n', 1)
-        text = swap(text, f"Interface\\\\AddOns\\\\NoRushFlow\\\\{flavor}\\\\Media\\\\Menu\\\\Expressway.ttf",
-                    "Interface\\\\AddOns\\\\BuddyRotation\\\\Media\\\\Expressway.ttf", 1)
+        text = swap(text, "Interface\\\\AddOns\\\\NoRushFlow\\\\Shared\\\\Media\\\\BarlowSemiCondensed-SemiBold.ttf",
+                    "Interface\\\\AddOns\\\\BuddyRotation\\\\Media\\\\BarlowSemiCondensed-SemiBold.ttf", 1)
         return text.replace("-- Keep this file identical in both Retail addons. Each loads its own copy.\n", "")
     return convert
 
@@ -73,7 +73,7 @@ def aurora(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
     text = swap(text, "function NRF.AuroraMenu", "function Buddy.AuroraMenu", 1)
     text = text.replace("NoRushFlow Aurora \"", "Aurora \"")
-    text = re.sub(r"\bNRF\.(SetAuroraVariant|auroraVariant)", r"Buddy.\1", text)
+    text = re.sub(r"\bNRF\.(SetAuroraVariant|auroraVariant|AuroraColors)", r"Buddy.\1", text)
     return text.replace('"NoRushFlowAuroraButton"', '"BuddyRotationAuroraButton"')
 
 
