@@ -1,13 +1,11 @@
-# v0.2.5-beta.2
+# v0.2.5
 
 - Retail now uses the standard Blizzard look, like Forever.
-- Experimental, not yet verified in game: with ElvUI or EllesmereUI, the rotation window and its spellbook button take over that UI's look. ElvUI has priority; each UI's own skinning option is respected.
-- Rotation editor: while editing a saved sequence, drag the new icon next to its name straight onto an action bar. Unsaved sequences show "Save first".
-
-# v0.2.5-beta.1
-
+- With ElvUI or EllesmereUI, the rotation window and its spellbook button take over that UI's look. ElvUI has priority; each UI's own skinning option is respected.
 - Rotation editor: spells under "Extra for your action bar" can now be dragged onto an action bar (not in combat).
-- While you drag a sequence or one of these spells, the editor and the open spellbook turn see-through and step behind the action bars, then return to normal.
+- While editing a saved sequence, drag the new icon next to its name straight onto an action bar. Unsaved sequences show "Save first".
+- While you drag, the editor and the open spellbook turn see-through and step behind the action bars, then return to normal.
+- `/buddyrotation vorlage check` no longer reports healing spells borrowed from the healer specialization as missing. Spells learned at a higher level are listed as coming later, and unknown spell IDs are listed separately.
 
 # v0.2.4
 
