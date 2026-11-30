@@ -1,3 +1,9 @@
+# v0.2.5-beta.2
+
+- Retail now uses the standard Blizzard look, like Forever.
+- Experimental, not yet verified in game: with ElvUI or EllesmereUI, the rotation window and its spellbook button take over that UI's look. ElvUI has priority; each UI's own skinning option is respected.
+- Rotation editor: while editing a saved sequence, drag the new icon next to its name straight onto an action bar. Unsaved sequences show "Save first".
+
 # v0.2.5-beta.1
 
 - Rotation editor: spells under "Extra for your action bar" can now be dragged onto an action bar (not in combat).

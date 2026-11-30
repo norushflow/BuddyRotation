@@ -127,6 +127,7 @@ for _, interface in ipairs({16001, 120105}) do
     end
     assert(ns.Style and ns.AuroraMenu(ns.Style) and ns.RotationPresets[ns.client])
     ns.char, ns.StartRotationPresets = {}, nil
+    assert(ns.nativeSkin and ns.NativeMenu)
     ns.InitializeRotation()
     assert(SLASH_BUDDYROTATION1 == "/buddyrotation" and SlashCmdList.BUDDYROTATION)
     assert(not SlashCmdList.NRFROTATION and not SLASH_NRFROTATION1)

@@ -6,3 +6,5 @@ if interface >= 16000 and interface < 20000 then
 elseif interface >= 120000 then
     Buddy.client = "Retail"
 end
+-- The standalone add-on uses the standard Blizzard look on both clients.
+Buddy.nativeSkin = true

@@ -1,18 +1,20 @@
 ## Interface: 120105, 120107, 16001
 ## Title: BuddyRotation
 ## Author: norushflow
-## Version: 0.2.5-beta.1
+## Version: 0.2.5-beta.2
 ## X-Curse-Project-ID: 1830707
 ## X-Wago-ID: E6gz4nN1
 ## Notes: Spell sequences and default rotations for WoW Retail and Forever.
 ## Notes-deDE: Zauberfolgen und Standardrotationen für WoW Retail und Forever.
 ## IconTexture: Interface\AddOns\BuddyRotation\Media\Icon.tga
 ## AddonCompartmentFunc: BuddyRotation_OnAddonCompartmentClick
-## OptionalDeps: Foreverbuddy
+## OptionalDeps: Foreverbuddy, ElvUI, EllesmereUI, EllesmereUIBlizzardSkin
 ## SavedVariables: BuddyRotationDB
 ## SavedVariablesPerCharacter: BuddyRotationCharDB
 
 Client.lua
+ElvUI.lua
+EllesmereUI.lua
 Core.lua
 StyleRetail.lua
 StyleForever.lua
