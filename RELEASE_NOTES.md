@@ -1,4 +1,4 @@
-# v0.2.4-beta.1
+# v0.2.4
 
 - Extended Forever default rotations; fixed the Retail Mage starter and Affliction spells.
 - New "Extra for your action bar" hints in the rotation editor.
