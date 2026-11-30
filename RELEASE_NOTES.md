@@ -1,3 +1,8 @@
+# v0.2.5-beta.1
+
+- Rotation editor: spells under "Extra for your action bar" can now be dragged onto an action bar (not in combat).
+- While you drag a sequence or one of these spells, the editor and the open spellbook turn see-through and step behind the action bars, then return to normal.
+
 # v0.2.4
 
 - Extended Forever default rotations; fixed the Retail Mage starter and Affliction spells.
