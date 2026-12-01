@@ -21,6 +21,6 @@ trap 'rm -rf -- "$stage"' EXIT
 mapfile -t files < <(grep -v -e '^#' -e '^$' BuddyRotation.toc)
 mkdir -p -- "$stage/BuddyRotation/Media"
 cp -- BuddyRotation.toc "${files[@]}" "$stage/BuddyRotation/"
-cp -- Media/Icon.tga Media/BarlowSemiCondensed-SemiBold.ttf Media/OFL-Barlow.txt "$stage/BuddyRotation/Media/"
+cp -- Media/Icon.tga Media/Inter-SemiBold.ttf Media/OFL-Inter.txt "$stage/BuddyRotation/Media/"
 (cd "$stage" && zip -qr package.zip BuddyRotation && unzip -tq package.zip)
 ln -- "$stage/package.zip" "$out/BuddyRotation-$version.zip"

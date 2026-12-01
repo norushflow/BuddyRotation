@@ -1,3 +1,7 @@
+# v0.2.6
+
+- New font in the rotation window: Inter SemiBold, which also includes Cyrillic.
+
 # v0.2.5
 
 - Retail now uses the standard Blizzard look, like Forever.

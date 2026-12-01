@@ -6,6 +6,8 @@ ignore:
   - .github
   - .gitignore
   - branding
+  - Media/BarlowSemiCondensed-SemiBold.ttf
+  - Media/OFL-Barlow.txt
   - tests
   - tools
   - CLAUDE.md

@@ -64,8 +64,8 @@ def style(flavor):
         text = unwrap(text, flavor)
         text = swap(text, "local addonName, ns = ...\n",
                     f'local addonName, ns = ...\nif ns.client ~= "{flavor}" then return end\n', 1)
-        text = swap(text, "Interface\\\\AddOns\\\\NoRushFlow\\\\Shared\\\\Media\\\\BarlowSemiCondensed-SemiBold.ttf",
-                    "Interface\\\\AddOns\\\\BuddyRotation\\\\Media\\\\BarlowSemiCondensed-SemiBold.ttf", 1)
+        text = swap(text, "Interface\\\\AddOns\\\\NoRushFlow\\\\Shared\\\\Media\\\\Inter-SemiBold.ttf",
+                    "Interface\\\\AddOns\\\\BuddyRotation\\\\Media\\\\Inter-SemiBold.ttf", 1)
         return text.replace("-- Keep this file identical in both Retail addons. Each loads its own copy.\n", "")
     return convert
 
