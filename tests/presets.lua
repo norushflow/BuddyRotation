@@ -145,7 +145,8 @@ do
     -- A deleted default comes back as a fresh copy; a deleted macro is recreated.
     table.remove(stored, 2)
     opts.fire(nil, "UPDATE_MACROS")
-    assert(#stored == 2 and stored[2].preset == "heal" and stored[2].key == "BuddyRot3" and synced() == 3)
+    assert(#stored == 2 and stored[2].preset == "heal" and stored[2].key == "BuddyRot2" and synced() == 3,
+        "a default reuses the character's macro for its slot")
     opts.fire(nil, "SPELLS_CHANGED")
     assert(synced() == 3)
     opts.macros.BuddyRot1 = nil
