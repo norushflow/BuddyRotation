@@ -1,9 +1,10 @@
-# v0.2.7
+# v0.2.8
 
-- Synchronized the rotation code with NoRushFlow 1.0.4.
-- Ground spells no longer stop the sequence with the placement cursor. Healing ones (such as Surging Totem / Healing Rain) are placed at your feet, damage ones at the mouse cursor, once per target or fight.
-- Default sequences use only two macros per character, one for damage and one for healing, shared by all specializations. Unchanged default macros of other specializations are removed. Own and edited sequences keep their macros.
-- Brewmaster gets Tiger Palm as filler; the Restoration Druid healing sequence no longer channels Tranquility.
-- Interface 12.1.7 only; 12.1.5 is no longer listed.
+- Synchronized the rotation code with NoRushFlow 1.1.0.
+- Extra spells you have not learned yet are shown greyed out with "from level N".
+- The rotation window is exactly as tall as the spellbook.
+- Arrows and the remove cross in the editor are drawn instead of font glyphs.
+- Forever: Restoration Shaman healing uses Riptide, Holy Priest healing uses Prayer of Mending.
+- Also loads on the 12.2.0 test client.
 
 Default sequences are starting points, not verified optimal priorities.
