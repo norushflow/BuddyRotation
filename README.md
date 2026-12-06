@@ -23,6 +23,8 @@ One-button spell sequences for **World of Warcraft** Retail and Forever. Start w
 
 `/buddyrotation vorlage check` lists template spells your character does not know, `vorlage reset` restores the defaults (including edited ones) and `vorlage aus` stops adding them. Default sequences are starting points, not verified optimal priorities.
 
+On Retail the default sequences are macro blocks and are cast with the keyboard key of the action bar slot that holds the macro. Clicking the macro with the mouse casts nothing. Blizzard's action bars are supported; Bartender4, Dominos and ElvUI are untested and other bar add-ons are not supported: use them at your own risk.
+
 **Using NoRushFlow?** It includes the same editor. If both are enabled, BuddyRotation runs the rotation and copies the sequences saved by NoRushFlow.
 
 The screenshots show the editor as included in NoRushFlow, which only differs in its window title.
