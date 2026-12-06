@@ -11,6 +11,33 @@ SOURCE = ROOT.parent / "NoRushFlow"
 HEADER = "-- Generated from NoRushFlow/{} by tools/sync.py. Edit the original.\n"
 
 
+# Brand values of the rotation module. NoRushFlow keeps its own in Shared/Modules/NRFRotationBrand.lua;
+# the key sets must match, so both configurations always define every value.
+BRAND = {
+    "name": '"BuddyRotation"',
+    "title": '"BuddyRotation"',
+    "keyPrefix": '"BuddyRot"',
+    "deleteDialog": '"BUDDYROTATION_DELETE"',
+    "slash": '"BUDDYROTATION"',
+    "aliases": '{ "/buddyrotation" }',
+}
+BRAND_PATTERN = re.compile(r"-- BRAND BEGIN\n(.*?)-- BRAND END\n", re.S)
+BRAND_FIELD = re.compile(r"^\s+(\w+) = (.+?),(?:\s+--.*)?$", re.M)
+
+
+def brand(text):
+    text = unwrap(text, "Both")
+    match = BRAND_PATTERN.search(text)
+    if not match:
+        raise SystemExit("sync: brand table markers missing")
+    keys = [key for key, _ in BRAND_FIELD.findall(match.group(1))]
+    if sorted(keys) != sorted(BRAND):
+        raise SystemExit(f"sync: brand keys differ: NoRushFlow {sorted(keys)}, BuddyRotation {sorted(BRAND)}")
+    lines = "".join(f"    {key} = {value},\n" for key, value in BRAND.items())
+    table = "Buddy.RotationBrand = {\n" + lines + "}\n"
+    return "local _, Buddy = ...\n\n-- Brand values of BuddyRotation. Only this table differs from NoRushFlow.\n-- BRAND BEGIN\n" + table + "-- BRAND END\n"
+
+
 def swap(text, old, new, count):
     found = text.count(old)
     if found != count:
@@ -29,9 +56,6 @@ def unwrap(text, component):
 def module(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
     text = text.replace("Project.client", "Buddy.client").replace("Project.Inline", "Buddy.Inline")
-    text = text.replace('"NRFRotation ("', '"BuddyRotation ("').replace("NRFRotation:", "BuddyRotation:")
-    text = text.replace('"NRFRotation %s: %s"', '"BuddyRotation %s: %s"')
-    text = text.replace("NRFRotationPresets.lua", "Presets.lua")
     return re.sub(r"\bNRF\b(?=[.\[:,)\s])", "Buddy", text)
 
 
@@ -39,17 +63,7 @@ def rotation(text):
     text = module(unwrap(text, "Both"))
     text = swap(text, "Project.AuroraMenu(Buddy.Style)", "Buddy.AuroraMenu(Buddy.Style)", 1)
     text = swap(text, "Project.NativeMenu(Buddy.Style)", "Buddy.NativeMenu(Buddy.Style)", 1)
-    text = swap(text, '"NoRushFlow · Rotation"', '"BuddyRotation"', 1)
-    text = swap(text, "in the NoRushFlow Aurora style", "in the Aurora menu style", 1)
-    # New sequences use BuddyRot keys. NRFRot keys keep their NRFSequence buttons for old macros.
-    text = swap(text, 'key = "NRFRot" .. counter', 'key = "BuddyRot" .. counter', 1)
-    text = swap(text, '"NRF_DELETE_ROTATION"', '"BUDDYROTATION_DELETE"', 1)
-    text = swap(text, '''    SLASH_NRFROTATION1="/nrfrotation"
-    SLASH_NRFROTATION2="/buddyrotation"
-    SlashCmdList.NRFROTATION=function''', '''    SLASH_BUDDYROTATION1="/buddyrotation"
-    SlashCmdList.BUDDYROTATION=function''', 1)
-    text = swap(text, "SLASH_NRFROTATIONQUIET", "SLASH_BUDDYROTATIONQUIET", 2)
-    return swap(text, "SlashCmdList.NRFROTATIONQUIET", "SlashCmdList.BUDDYROTATIONQUIET", 1)
+    return text
 
 
 def compiler(text):
@@ -57,14 +71,11 @@ def compiler(text):
 
 
 def store(text):
-    text = module(unwrap(text, "Both"))
-    return swap(text, '"NRFRot" .. data.serial', '"BuddyRot" .. data.serial', 2)
+    return module(unwrap(text, "Both"))
 
 
 def presets(text):
-    text = module(unwrap(text, "Both"))
-    text = swap(text, '"NRFRot" .. serial', '"BuddyRot" .. serial', 2)
-    return text.replace("/nrfrotation", "/buddyrotation")
+    return module(unwrap(text, "Both"))
 
 
 def style(flavor):
@@ -92,6 +103,7 @@ def locale(text):
 
 
 FILES = {
+    "RotationBrand.lua": ("Shared/Modules/NRFRotationBrand.lua", brand),
     "Rotation.lua": ("Shared/Modules/NRFRotation.lua", rotation),
     "RotationCompiler.lua": ("Shared/Modules/NRFRotationCompiler.lua", compiler),
     "RotationStore.lua": ("Shared/Modules/NRFRotationStore.lua", store),

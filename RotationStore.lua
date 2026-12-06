@@ -1,5 +1,6 @@
 -- Generated from NoRushFlow/Shared/Modules/NRFRotationStore.lua by tools/sync.py. Edit the original.
 local _, Buddy = ...
+local Brand = Buddy.RotationBrand
 -- Rotation storage: the records per class and specialization in the account database, their
 -- serial counter, signatures and the one-time import of the old per-character list. No UI and no macros.
 local Bars = Buddy.Bars
@@ -124,8 +125,8 @@ local function migrateLegacy(final)
             if entry.preset then slots[entry.preset] = true end
             if not entry.key or used[entry.key] then
                 -- Another character already used this macro name for a different sequence.
-                repeat data.serial = data.serial + 1 until not used["BuddyRot" .. data.serial]
-                entry.key, entry.body = "BuddyRot" .. data.serial, nil
+                repeat data.serial = data.serial + 1 until not used[Brand.keyPrefix .. data.serial]
+                entry.key, entry.body = Brand.keyPrefix .. data.serial, nil
             end
             used[entry.key] = true
             known[sig] = true

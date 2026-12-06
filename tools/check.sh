@@ -6,6 +6,7 @@ luac_bin=${WOW_LUAC:-$(command -v luac5.1 || command -v luac)}
 while IFS= read -r file; do "$luac_bin" -p "${file//\\//}"; done < <(grep -v -e '^#' -e '^$' BuddyRotation.toc)
 "$lua_bin" tests/startup.lua
 "$lua_bin" tests/presets.lua
+"$lua_bin" tests/brand.lua
 "$lua_bin" tests/locales.lua
 "$lua_bin" tests/elvui.lua
 "$lua_bin" tests/ellesmereui.lua

@@ -38,6 +38,7 @@ Core.lua
 StyleRetail.lua
 StyleForever.lua
 Aurora.lua
+RotationBrand.lua
 RotationCompiler.lua
 RotationStore.lua
 Presets.lua

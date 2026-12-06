@@ -436,7 +436,7 @@ local function bindBlockKeys()
     for _, name in ipairs(plan.unbound) do
         if not warnedKeys[name] then
             warnedKeys[name] = true
-            print("BuddyRotation: " .. tr("Keine Taste für " .. name .. " gefunden. Belege den Leistenplatz mit einer Taste; ein Mausklick auf das Makro zaubert nicht.",
+            print(Buddy.RotationBrand.name .. ": " .. tr("Keine Taste für " .. name .. " gefunden. Belege den Leistenplatz mit einer Taste; ein Mausklick auf das Makro zaubert nicht.",
                 "No key found for " .. name .. ". Bind a key to its action bar slot; clicking the macro with the mouse casts nothing."))
         end
     end
@@ -601,7 +601,7 @@ local function restoreSequences()
     if InCombatLockdown() then return end
     for _,record in ipairs(records()) do
         local problem=sync(record)
-        if problem then print("BuddyRotation ("..record.label.."): "..problem) end
+        if problem then print(Buddy.RotationBrand.name.." ("..record.label.."): "..problem) end
     end
 end
 
@@ -618,7 +618,7 @@ local function save()
     if not key then
         repeat
             counter = counter + 1
-            key = "BuddyRot" .. counter
+            key = Buddy.RotationBrand.keyPrefix .. counter
             local _, scope = Bars.MacroLookup(key)
             if scope == "api" or not scope then return hint:SetText("Macro API?") end
         until scope == "missing"
@@ -646,7 +646,7 @@ end
 local function requestDelete()
     local record = records()[editing]
     if not record or InCombatLockdown() then return end
-    local dialog = "BUDDYROTATION_DELETE"
+    local dialog = Buddy.RotationBrand.deleteDialog
     StaticPopupDialogs[dialog] = StaticPopupDialogs[dialog] or {
         text = tr("Folge „%s“ löschen?", "Delete sequence “%s”?"),
         button1 = DELETE, button2 = CANCEL, timeout = 0, whileDead = true, hideOnEscape = true,
@@ -682,6 +682,8 @@ local Menu = Buddy.AuroraMenu(Buddy.Style)
 -- BuddyRotation may ask for it on Retail with Buddy.nativeSkin.
 local NATIVE = Buddy.client == "Forever" or Buddy.nativeSkin == true
 if NATIVE then Menu = Buddy.NativeMenu(Buddy.Style) end
+-- build() is at the upvalue limit, so the window title travels with the menu table.
+Menu.rotationTitle = Buddy.RotationBrand.title
 local C = Menu.Color
 local WIDTH, MIN_HEIGHT, HEADER = 680, 600, 50
 local PAD, GAP, FOOT = 16, 16, 64
@@ -1311,7 +1313,7 @@ local function build()
     Menu.Window(panel, HEADER)
     title = Menu.Text(panel, "title")
     title:SetPoint("TOPLEFT", PAD, -12)
-    title:SetText("BuddyRotation")
+    title:SetText(Menu.rotationTitle)
     if NATIVE then
         -- Centred in Blizzard's own title bar.
         title:SetFontObject(GameFontNormal)
@@ -1616,9 +1618,10 @@ function Buddy.InitializeRotation()
         end
         return
     end
-    SLASH_BUDDYROTATIONQUIET1="/nq"
-    SLASH_BUDDYROTATIONQUIET2="/brq"
-    SlashCmdList.BUDDYROTATIONQUIET=function()
+    local quiet=Buddy.RotationBrand.slash.."QUIET"
+    _G["SLASH_"..quiet.."1"]="/nq"
+    _G["SLASH_"..quiet.."2"]="/brq"
+    SlashCmdList[quiet]=function()
         quietUntil=GetTime()+0.25
     end
     local pendingRestore=InCombatLockdown()
@@ -1627,7 +1630,7 @@ function Buddy.InitializeRotation()
     migrateLegacy(false)
     watchBlockKeys()
     restoreSequences()
-    -- Bundled defaults per class and spec (Presets.lua).
+    -- Bundled defaults per class and spec (the presets module).
     if Buddy.StartRotationPresets then
         Buddy.StartRotationPresets({records=records, sync=sync, serial=serial, setSerial=setSerial,
             ready=function() return Store.Migrated() == true end})
@@ -1644,8 +1647,8 @@ function Buddy.InitializeRotation()
             end
         end)
     end
-    SLASH_BUDDYROTATION1="/buddyrotation"
-    SlashCmdList.BUDDYROTATION=function(input)
+    for index, alias in ipairs(Buddy.RotationBrand.aliases) do _G["SLASH_"..Buddy.RotationBrand.slash..index]=alias end
+    SlashCmdList[Buddy.RotationBrand.slash]=function(input)
         local command=type(input)=="string" and input:lower():match("^%s*(%S+)")
         if (command=="vorlage" or command=="defaults") and Buddy.ImportRotationPresets then
             return Buddy.ImportRotationPresets(input:lower():match("^%s*%S+%s+(%S+)"))

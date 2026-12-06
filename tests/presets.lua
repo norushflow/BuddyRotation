@@ -40,6 +40,7 @@ local function load(client, opts)
             return list, opts.bookByID
         end,
     }
+    assert(loadfile("RotationBrand.lua"))("BuddyRotation", Buddy)
     chunk("BuddyRotation", Buddy)
     local stored, synced = {}, 0
     Buddy.StartRotationPresets({
