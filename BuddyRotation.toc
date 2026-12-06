@@ -6,6 +6,15 @@
 ## X-Wago-ID: E6gz4nN1
 ## Notes: Spell sequences and default rotations for WoW Retail and Forever.
 ## Notes-deDE: Zauberfolgen und Standardrotationen für WoW Retail und Forever.
+## Notes-frFR: Séquences de sorts et rotations par défaut pour WoW Retail et Forever.
+## Notes-esES: Secuencias de hechizos y rotaciones por defecto para WoW Retail y Forever.
+## Notes-esMX: Secuencias de hechizos y rotaciones por defecto para WoW Retail y Forever.
+## Notes-itIT: Sequenze di incantesimi e rotazioni predefinite per WoW Retail e Forever.
+## Notes-ptBR: Sequências de magias e rotações padrão para WoW Retail e Forever.
+## Notes-ruRU: Последовательности заклинаний и ротации по умолчанию для WoW Retail и Forever.
+## Notes-koKR: WoW Retail 및 Forever용 주문 순서와 기본 연계.
+## Notes-zhCN: 适用于魔兽世界 Retail 和 Forever 的法术序列与默认输出循环。
+## Notes-zhTW: 適用於魔獸世界 Retail 和 Forever 的法術序列與預設輸出循環。
 ## IconTexture: Interface\AddOns\BuddyRotation\Media\Icon.tga
 ## AddonCompartmentFunc: BuddyRotation_OnAddonCompartmentClick
 ## OptionalDeps: Foreverbuddy, ElvUI, EllesmereUI, EllesmereUIBlizzardSkin
@@ -13,6 +22,16 @@
 ## SavedVariablesPerCharacter: BuddyRotationCharDB
 
 Client.lua
+Locales\Inline.lua
+Locales\Inline_enUS.lua
+Locales\Inline_esES.lua
+Locales\Inline_frFR.lua
+Locales\Inline_itIT.lua
+Locales\Inline_koKR.lua
+Locales\Inline_ptBR.lua
+Locales\Inline_ruRU.lua
+Locales\Inline_zhCN.lua
+Locales\Inline_zhTW.lua
 ElvUI.lua
 EllesmereUI.lua
 Core.lua

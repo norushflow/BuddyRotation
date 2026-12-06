@@ -18,9 +18,10 @@ fi
 mkdir -p -- "$out"
 stage=$(mktemp -d -- "$out/.buddyrotation.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-mapfile -t files < <(grep -v -e '^#' -e '^$' BuddyRotation.toc)
+mapfile -t files < <(grep -v -e '^#' -e '^$' BuddyRotation.toc | tr '\\\\' '/')
 mkdir -p -- "$stage/BuddyRotation/Media"
-cp -- BuddyRotation.toc "${files[@]}" "$stage/BuddyRotation/"
+cp -- BuddyRotation.toc "$stage/BuddyRotation/"
+cp --parents -- "${files[@]}" "$stage/BuddyRotation/"
 cp -- Media/Icon.tga Media/Inter-SemiBold.ttf Media/OFL-Inter.txt "$stage/BuddyRotation/Media/"
 (cd "$stage" && zip -qr package.zip BuddyRotation && unzip -tq package.zip)
 ln -- "$stage/package.zip" "$out/BuddyRotation-$version.zip"

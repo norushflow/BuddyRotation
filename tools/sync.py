@@ -28,7 +28,7 @@ def unwrap(text, component):
 
 def module(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
-    text = text.replace("Project.client", "Buddy.client")
+    text = text.replace("Project.client", "Buddy.client").replace("Project.Inline", "Buddy.Inline")
     text = text.replace('"NRFRotation ("', '"BuddyRotation ("').replace("NRFRotation:", "BuddyRotation:")
     text = text.replace('"NRFRotation %s: %s"', '"BuddyRotation %s: %s"')
     text = text.replace("NRFRotationPresets.lua", "Presets.lua")
@@ -79,6 +79,10 @@ def aurora(text):
     return text.replace('"NoRushFlowAuroraButton"', '"BuddyRotationAuroraButton"')
 
 
+def locale(text):
+    return text.replace("local _, Project = ...", "local _, Buddy = ...").replace("Project.", "Buddy.")
+
+
 FILES = {
     "Rotation.lua": ("Shared/Modules/NRFRotation.lua", rotation),
     "Presets.lua": ("Shared/Modules/NRFRotationPresets.lua", presets),
@@ -86,6 +90,14 @@ FILES = {
     "StyleRetail.lua": ("Retail/Modules/Menu/Style.lua", style("Retail")),
     "StyleForever.lua": ("Forever/Modules/Menu/Style.lua", style("Forever")),
 }
+
+
+def locale_files():
+    folder = SOURCE / "Shared" / "Locales"
+    if not folder.is_dir():
+        return {}
+    return {f"Locales/{path.name}": (f"Shared/Locales/{path.name}", locale)
+            for path in sorted(folder.glob("Inline*.lua"))}
 
 
 def main():
@@ -98,7 +110,8 @@ def main():
             return
         raise SystemExit("sync: NoRushFlow not found")
     drift = []
-    for target, (source, convert) in FILES.items():
+    (ROOT / "Locales").mkdir(exist_ok=True)
+    for target, (source, convert) in {**FILES, **locale_files()}.items():
         text = HEADER.format(source) + convert((SOURCE / source).read_text())
         path = ROOT / target
         if check:

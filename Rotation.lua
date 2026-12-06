@@ -2,7 +2,7 @@
 local _, Buddy = ...
 local Bars = Buddy.Bars
 local de = GetLocale() == "deDE"
-local function tr(german, english) return de and german or english end
+local function tr(german, english) return de and german or Buddy.Inline(german, english) end
 local panel, title, nameBox, hint
 local controls = {rows={}, actions={}, mouseovers={}}
 local draft, editing, spells, resetMode
@@ -1726,9 +1726,11 @@ local function build()
     resetLabel = text(panel, "body", C.muted)
     resetLabel:SetPoint("TOPLEFT", RIGHT_X + 2, -(HEADER + 44))
     resetLabel:SetText(tr("Neustart", "Restart"))
-    local x = RIGHT_X + 90
+    -- The buttons start after the label, however long its translation is.
+    local labelWidth = math.max(90, math.ceil((resetLabel.GetStringWidth and resetLabel:GetStringWidth() or 0) + 12))
+    local x = RIGHT_X + labelWidth
     for _, option in ipairs({{"none", tr("Aus", "Off"), 70}, {"combat", tr("Kampf", "Combat"), 84},
-        {"target", tr("Zielwechsel", "Target"), RIGHT_W - 90 - 70 - 84 - 8}}) do
+        {"target", tr("Zielwechsel", "Target"), math.max(70, RIGHT_W - labelWidth - 70 - 84 - 8)}}) do
         local mode = option[1]
         local b = Menu.Button(CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"))
         b:SetSize(option[3], 26)

@@ -99,7 +99,7 @@ assert(not buddy.char.rotations[2].preset and not buddy.char.rotations[2].preset
 local function files()
     local list = {}
     for line in io.lines("BuddyRotation.toc") do
-        if line ~= "" and line:sub(1, 1) ~= "#" then list[#list + 1] = line end
+        if line ~= "" and line:sub(1, 1) ~= "#" then list[#list + 1] = (line:gsub("\\", "/")) end
     end
     return list
 end
