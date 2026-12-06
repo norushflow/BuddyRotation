@@ -3,7 +3,7 @@
 Eigenständiges Rotations-Addon für WoW Retail und Forever.
 
 - BuddyRotation und das Rotationsmodul NRFRotation in NoRushFlow sind immer gleich, nur die Namen unterscheiden sich. Beide haben den vollen Umfang, jeweils für Retail und Forever.
-- `Rotation.lua`, `Presets.lua`, `Aurora.lua`, `StyleRetail.lua` und `StyleForever.lua` werden aus `../NoRushFlow` erzeugt. Dort ändern, danach `python3 tools/sync.py` ausführen. Der Check bricht bei Abweichungen ab. `tests/presets.lua` folgt `../NoRushFlow/tests/test_rotation_presets.lua`.
+- `Rotation.lua`, `RotationCompiler.lua`, `RotationStore.lua`, `Presets.lua`, `Aurora.lua`, `StyleRetail.lua` und `StyleForever.lua` werden aus `../NoRushFlow` erzeugt. Dort ändern, danach `python3 tools/sync.py` ausführen. Der Check bricht bei Abweichungen ab. `tests/presets.lua` folgt `../NoRushFlow/tests/test_rotation_presets.lua`.
 - Eigen sind nur `Client.lua`, `Core.lua` (Makro-Hilfen), `Initialize.lua` (SavedVariables, Übernahme alter Folgen) sowie `ElvUI.lua` und `EllesmereUI.lua` (Skins über den Anschluss `skinHook`, den nur BuddyRotation setzt). BuddyRotation nutzt auf beiden Clients den Blizzard-Look (`nativeSkin`).
 - Bestehende Folgen erhalten: `BuddyRotationCharDB`, die Makroschlüssel `BuddyRot…` und `NRFRot…` sowie die Button-Namen `ForeverBuddySequence…` und `NRFSequence…` nicht umbenennen. `/nq` und `/brq` stehen in vorhandenen Makros.
 - Neben NoRushFlow hat NoRushFlow Vorrang: BuddyRotation bleibt dann ruhend und fasst keine Makros an. NoRushFlow kopiert BuddyRotations Folgen einmal je Makroschlüssel (BuddyRotation-Daten werden nur gelesen).

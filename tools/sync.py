@@ -43,7 +43,6 @@ def rotation(text):
     text = swap(text, "in the NoRushFlow Aurora style", "in the Aurora menu style", 1)
     # New sequences use BuddyRot keys. NRFRot keys keep their NRFSequence buttons for old macros.
     text = swap(text, 'key = "NRFRot" .. counter', 'key = "BuddyRot" .. counter', 1)
-    text = swap(text, '"NRFRot" .. data.serial', '"BuddyRot" .. data.serial', 2)
     text = swap(text, '"NRF_DELETE_ROTATION"', '"BUDDYROTATION_DELETE"', 1)
     text = swap(text, '''    SLASH_NRFROTATION1="/nrfrotation"
     SLASH_NRFROTATION2="/buddyrotation"
@@ -51,6 +50,15 @@ def rotation(text):
     SlashCmdList.BUDDYROTATION=function''', 1)
     text = swap(text, "SLASH_NRFROTATIONQUIET", "SLASH_BUDDYROTATIONQUIET", 2)
     return swap(text, "SlashCmdList.NRFROTATIONQUIET", "SlashCmdList.BUDDYROTATIONQUIET", 1)
+
+
+def compiler(text):
+    return module(unwrap(text, "Both"))
+
+
+def store(text):
+    text = module(unwrap(text, "Both"))
+    return swap(text, '"NRFRot" .. data.serial', '"BuddyRot" .. data.serial', 2)
 
 
 def presets(text):
@@ -85,6 +93,8 @@ def locale(text):
 
 FILES = {
     "Rotation.lua": ("Shared/Modules/NRFRotation.lua", rotation),
+    "RotationCompiler.lua": ("Shared/Modules/NRFRotationCompiler.lua", compiler),
+    "RotationStore.lua": ("Shared/Modules/NRFRotationStore.lua", store),
     "Presets.lua": ("Shared/Modules/NRFRotationPresets.lua", presets),
     "Aurora.lua": ("Shared/Aurora.lua", aurora),
     "StyleRetail.lua": ("Retail/Modules/Menu/Style.lua", style("Retail")),
