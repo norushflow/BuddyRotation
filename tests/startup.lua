@@ -103,7 +103,7 @@ local function files()
     end
     return list
 end
-for _, interface in ipairs({16001, 120105}) do
+for _, interface in ipairs({16001, 120107, 120200}) do
     function GetBuildInfo() return "", "", "", interface end
     local now, displayed = 0, 0
     local onError = function() displayed = displayed + 1 end
@@ -128,9 +128,20 @@ for _, interface in ipairs({16001, 120105}) do
     assert(ns.Style and ns.AuroraMenu(ns.Style) and ns.RotationPresets[ns.client])
     ns.char, ns.StartRotationPresets = {}, nil
     assert(ns.nativeSkin and ns.NativeMenu)
+    local menu = ns.NativeMenu(ns.Style)
+    assert(menu ~= ns.Style and menu.rotationTitle == "BuddyRotation", "standalone editor must use Blizzard controls")
+    assert(not ns.ForeverColors and not ns.CreateForeverStyle, "shared style factory leaked into the addon")
+    local font
+    ns.Style.Font({SetFont = function(_, path) font = path; return true end}, "body")
+    assert(font == "Interface\\AddOns\\BuddyRotation\\Media\\Inter-SemiBold.ttf", font)
     ns.InitializeRotation()
     assert(SLASH_BUDDYROTATION1 == "/buddyrotation" and SlashCmdList.BUDDYROTATION)
     assert(not SlashCmdList.NRFROTATION and not SLASH_NRFROTATION1)
+    local opened = 0
+    PlayerSpellsUtil = {OpenToSpellBookTab = function() opened = opened + 1 end}
+    SlashCmdList.BUDDYROTATION("")
+    assert(opened == 1, "/buddyrotation must open the spellbook")
+    PlayerSpellsUtil = nil
     SlashCmdList.BUDDYROTATIONQUIET()
     onError(UIErrorsFrame, "UI_ERROR_MESSAGE", 1, "Nicht genug Energie")
     onError(UIErrorsFrame, "UI_INFO_MESSAGE", 2, "Info")

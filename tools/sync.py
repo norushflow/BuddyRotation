@@ -78,9 +78,29 @@ def presets(text):
     return module(unwrap(text, "Both"))
 
 
+def forever_style(text):
+    # NoRushFlow shares this factory with other components. Keep its palette and
+    # factory private and instantiate only the same Buddy style as its NRF module.
+    head = "local _, Project = ...\n"
+    tail = ('Project.Register("Forever", "NRF", function(addonName, ns)\n'
+            '    ns.Style = Project.CreateForeverStyle(addonName, "Buddy")\nend)')
+    text = text.rstrip()
+    if (not text.startswith(head) or not text.endswith(tail)
+            or text.count("function Project.CreateForeverStyle(") != 1
+            or text.count("Project.Register(") != 1):
+        raise SystemExit("sync: unexpected Forever style factory or registration")
+    return ("local addonName, ns = ...\nlocal Project = {client = ns.client}\n"
+            + text[len(head):-len(tail)] + 'ns.Style = Project.CreateForeverStyle(addonName, "Buddy")\n')
+
+
 def style(flavor):
     def convert(text):
-        text = unwrap(text, flavor)
+        if flavor == "Forever" and "Project.CreateForeverStyle" in text:
+            text = forever_style(text)
+        else:
+            text = unwrap(text, flavor)
+        if flavor == "Retail":
+            text = swap(text, "Project.PresetFontFile or ", "", 1)
         text = swap(text, "local addonName, ns = ...\n",
                     f'local addonName, ns = ...\nif ns.client ~= "{flavor}" then return end\n', 1)
         text = swap(text, "Interface\\\\AddOns\\\\NoRushFlow\\\\Shared\\\\Media\\\\Inter-SemiBold.ttf",
@@ -93,6 +113,11 @@ def aurora(text):
     text = swap(text, "local _, NRF = ...", "local _, Buddy = ...", 1)
     text = swap(text, "function NRF.AuroraMenu", "function Buddy.AuroraMenu", 1)
     text = swap(text, "function NRF.NativeMenu", "function Buddy.NativeMenu", 1)
+    # Standalone BuddyRotation uses Blizzard controls on both clients.
+    if "if base.forever" in text:
+        text, count = re.subn(r"^    if base\.forever then return base end(?: *--[^\n]*)?\n", "", text, flags=re.M)
+        if count != 1:
+            raise SystemExit("sync: unexpected Forever native menu override")
     text = text.replace("NoRushFlow Aurora \"", "Aurora \"")
     text = re.sub(r"\bNRF\.(SetAuroraVariant|auroraVariant|AuroraColors)", r"Buddy.\1", text)
     return text.replace('"NoRushFlowAuroraButton"', '"BuddyRotationAuroraButton"')
@@ -116,10 +141,14 @@ FILES = {
 
 def locale_files():
     folder = SOURCE / "Shared" / "Locales"
-    if not folder.is_dir():
-        return {}
-    return {f"Locales/{path.name}": (f"Shared/Locales/{path.name}", locale)
-            for path in sorted(folder.glob("Inline*.lua"))}
+    files = {f"Locales/{path.name}": (f"Shared/Locales/{path.name}", locale)
+             for path in sorted(folder.glob("Inline*.lua"))}
+    toc = (ROOT / "BuddyRotation.toc").read_text().replace("\\", "/").splitlines()
+    expected = {line for line in toc if line.startswith("Locales/Inline") and line.endswith(".lua")}
+    mismatch = expected.symmetric_difference(files)
+    if mismatch:
+        raise SystemExit("sync: source locales differ from BuddyRotation.toc: " + ", ".join(sorted(mismatch)))
+    return files
 
 
 def main():
@@ -131,18 +160,23 @@ def main():
             print("sync: NoRushFlow not found, comparison skipped")
             return
         raise SystemExit("sync: NoRushFlow not found")
-    drift = []
-    (ROOT / "Locales").mkdir(exist_ok=True)
+    # Validate all inputs before touching any output. A late conversion error
+    # must not leave the rotation and the menu on different source versions.
+    changes = {}
     for target, (source, convert) in {**FILES, **locale_files()}.items():
-        text = HEADER.format(source) + convert((SOURCE / source).read_text())
+        try:
+            text = HEADER.format(source) + convert((SOURCE / source).read_text())
+        except (OSError, SystemExit) as error:
+            raise SystemExit(f"{source}: {error}") from None
         path = ROOT / target
-        if check:
-            if not path.is_file() or path.read_text() != text:
-                drift.append(target)
-        else:
-            path.write_text(text)
-    if drift:
-        raise SystemExit("sync: differs from NoRushFlow: " + ", ".join(drift))
+        if not path.is_file() or path.read_text() != text:
+            changes[target] = text
+    if check and changes:
+        raise SystemExit("sync: differs from NoRushFlow: " + ", ".join(changes))
+    for target, text in changes.items():
+        path = ROOT / target
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
     print("sync: identical to NoRushFlow apart from names")
 
 

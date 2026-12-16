@@ -10,6 +10,7 @@ while IFS= read -r file; do "$luac_bin" -p "${file//\\//}"; done < <(grep -v -e 
 "$lua_bin" tests/locales.lua
 "$lua_bin" tests/elvui.lua
 "$lua_bin" tests/ellesmereui.lua
+python3 -B tests/test_sync.py
 python3 tools/sync.py --check
 [[ -s Media/Icon.tga ]]
 echo 'BuddyRotation OK'

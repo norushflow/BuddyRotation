@@ -25,7 +25,7 @@ One-button spell sequences for **World of Warcraft** Retail and Forever. Start w
 
 On Retail the default sequences are macro blocks and are cast with the keyboard key of the action bar slot that holds the macro. Clicking the macro with the mouse casts nothing. Blizzard's action bars are supported; Bartender4, Dominos and ElvUI are untested and other bar add-ons are not supported: use them at your own risk.
 
-**Using NoRushFlow?** It includes the same editor. If both are enabled, BuddyRotation runs the rotation and copies the sequences saved by NoRushFlow.
+**Using NoRushFlow?** It includes the same editor. When both add-ons are loaded, NoRushFlow handles rotations and BuddyRotation stays inactive. Use `/nrf rotation` to open the editor.
 
 The screenshots show the editor as included in NoRushFlow, which only differs in its window title.
 
