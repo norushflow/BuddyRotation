@@ -1,5 +1,11 @@
 # BuddyRotation
 
+![A Chapter Closes. BuddyRotation. The next chapter: NoRushFlow.](https://media.forgecdn.net/attachments/description/1830707/description_8c2b9679-6a29-4aae-ace4-421a9961cd86.jpg)
+
+## A Chapter Closes.
+
+**January 2027 announcement:** BuddyRotation is planned to conclude as a standalone add-on when NoRushFlow 2.0 is ready and tested. The next chapter is [NoRushFlow](https://github.com/norushflow/NoRushFlow), which already includes its own rotation editor. NoRushFlow 2.0 will start fresh: **there will be no import or migration of settings or sequences from older add-ons.** Existing BuddyRotation downloads remain available for now. This is an advance announcement, not a release or removal.
+
 One-button spell sequences for **World of Warcraft** Retail and Forever. Start with the default sequence for your specialization or build your own from your spellbook. Drag the character macro onto your action bar. Each press advances the sequence.
 
 ![The sequence editor with a searchable spell list and ordered steps](branding/rotation-editor.jpg)
